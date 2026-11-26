@@ -1364,6 +1364,20 @@ function faceTex(v,e){const key=v+'|'+e;if(FACE[key])return FACE[key];
     g.fillStyle='#a23a48';g.beginPath();g.moveTo(cx-14,ey+48);g.quadraticCurveTo(cx,ey+30,cx+14,ey+48);g.quadraticCurveTo(cx,ey+56,cx-14,ey+48);g.fill();}
   else if(e==='sleep'){shut();oM(5,5);}
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;FACE[key]=tex;return tex;}
+const FPH0=Math.PI/2-0.95,FPHL=1.9,FTH0=Math.PI/2-0.8,FTHL=1.6;
+function mergeGeos(list){let nv=0,ni=0;for(const g of list){nv+=g.attributes.position.count;ni+=g.index.count;}
+  const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),uv=new Float32Array(nv*2),idx=new Uint32Array(ni);let vo=0,io=0;
+  for(const g of list){const n=g.attributes.position.count;pos.set(g.attributes.position.array,vo*3);nor.set(g.attributes.normal.array,vo*3);uv.set(g.attributes.uv.array,vo*2);
+    const ix=g.index.array;for(let k=0;k<ix.length;k++)idx[io+k]=ix[k]+vo;vo+=n;io+=ix.length;g.dispose();}
+  const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.BufferAttribute(pos,3));out.setAttribute('normal',new THREE.BufferAttribute(nor,3));
+  out.setAttribute('uv',new THREE.BufferAttribute(uv,2));out.setIndex(new THREE.BufferAttribute(idx,1));out.computeBoundingSphere();return out;}
+function headRest(R){const S=(a,b,c,d,e,f)=>new THREE.SphereGeometry(R,a,b,c,d,e,f),RP=FPH0+FPHL,RL=Math.PI*2-FPHL,TB=FTH0+FTHL,BL=Math.PI-TB;
+  return mergeGeos([S(28,8,FPH0,FPHL,0,FTH0),S(64,8,RP,RL,0,FTH0),S(64,20,RP,RL,FTH0,FTHL),S(28,8,FPH0,FPHL,TB,BL),S(64,8,RP,RL,TB,BL)]);}
+const FACESK={};
+function faceSkin(v,e,skin){const key=v+'|'+e+'|'+skin;if(FACESK[key])return FACESK[key];
+  const src=faceTex(v,e).image,c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  g.fillStyle=skin;g.fillRect(0,0,256,256);g.drawImage(src,0,0,256,256);
+  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;FACESK[key]=tex;return tex;}
 function bow(c,s){const g=new THREE.Group();const m=mat(c,{roughness:0.5});const k=s.toFixed(3);
   for(const d of [-1,1]){const w=new THREE.Mesh(geo('bowc'+k,()=>new THREE.ConeGeometry(s*0.32,s*0.6,10)),m);w.rotation.z=d*Math.PI/2;w.position.x=d*s*0.28;g.add(w);}
   g.add(new THREE.Mesh(geo('bowk'+k,()=>new THREE.SphereGeometry(s*0.14,8,6)),m));return g;}
@@ -1429,9 +1443,10 @@ function makeChar(o,parent=scene){
   P.band=part(geo('band'+kid,()=>new THREE.TorusGeometry(kid?0.08:0.092,0.028,6,14)),P.bandM,0,kid?-0.16:-0.28,0,P.armL);P.band.rotation.x=Math.PI/2;P.band.visible=!!o.band;
   const head=new THREE.Group();head.position.y=headY;body.add(head);P.head=head;
   const hs=new THREE.Group();hs.scale.set(1.06,0.96,1);head.add(hs);
-  part(geo('head'+R,()=>new THREE.SphereGeometry(R,32,24)),skinM,0,0,0,hs,true);
-  P.fv=o.fv;P.expr='smile';P.faceMat=new THREE.MeshStandardMaterial({map:faceTex(o.fv,'smile'),emissive:'#ffffff',emissiveMap:faceTex(o.fv,'smile'),emissiveIntensity:0.22,transparent:true,roughness:0.55,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-  part(geo('face'+R,()=>new THREE.SphereGeometry(R*1.004,28,20,Math.PI/2-0.95,1.9,Math.PI/2-0.8,1.6)),P.faceMat,0,0,0,hs);
+  part(geo('headx'+R,()=>headRest(R)),skinM,0,0,0,hs,true);
+  P.fv=o.fv;P.expr='smile';P.skinHex='#'+skinM.color.getHexString();const ft=faceSkin(o.fv,'smile',P.skinHex);
+  P.faceMat=new THREE.MeshStandardMaterial({map:ft,emissive:'#ffffff',emissiveMap:ft,emissiveIntensity:0.22,roughness:0.6,metalness:0});
+  part(geo('facex'+R,()=>new THREE.SphereGeometry(R,28,20,FPH0,FPHL,FTH0,FTHL)),P.faceMat,0,0,0,hs,true);
   for(const s of [-1,1]){const e=part(geo('ear'+R,()=>new THREE.SphereGeometry(R*0.17,10,8)),skinM,s*R*0.99,-R*0.06,-R*0.02,hs);e.scale.set(0.6,1,0.8);}
   const h0=head.children.length;addHair(head,R,L);P.hairParts=head.children.slice(h0);const a0=head.children.length;addAcc(head,R,L);P.accParts=head.children.slice(a0);P.R=R;
   if(o.whistle){const w=part(geo('whis',()=>new THREE.BoxGeometry(0.08,0.05,0.12)),mat('#ffd23f'),0,shY-0.12,0.3,body);}
@@ -2992,7 +3007,7 @@ function pvBuild(w,lk){const cv=$('#pv');if(!pv){try{pv={r:new THREE.WebGLRender
     pv.r.setPixelRatio(1);pv.r.setSize(300,380,false);pv.r.outputColorSpace=THREE.SRGBColorSpace;pv.s.add(new THREE.HemisphereLight('#fffaf0','#e8cdb6',1.3));const d=new THREE.DirectionalLight('#ffffff',1.5);d.position.set(2,4,5);pv.s.add(d);}catch(e){pv=null;return;}}
   if(pv.ch)pv.s.remove(pv.ch.root);const kid=w.t==='k';pv.ch=makeChar({kid,look:lk,fv:fvFor(w.role,lk),scale:1,band:false},pv.s);pv.ch.P.footM.color.set(lk.shoe);if(swimPv){gearOn({c:pv.ch,kid,role:w.role,look:lk,preview:true},true);}const h=pv.ch.top;pv.c.position.set(0,h*0.56,h*2.05+0.25);pv.c.lookAt(0,h*0.5,0);pv.ch.root.rotation.y=pv.ry;}
 function pvTick(dt,t){if(!pv||!pv.ch||famTab!=='dress'||$('#famPanel').classList.contains('hidden'))return;pv.ry=Math.sin(t*0.6)*0.6;pv.ch.root.rotation.y=pv.ry;
-  const P=pv.ch.P,e=(t%4)<0.12?'blink':((t%9)>7?'open':'smile');if(P.expr!==e){P.expr=e;P.faceMat.map=P.faceMat.emissiveMap=faceTex(P.fv,e);}pv.r.render(pv.s,pv.c);}
+  const P=pv.ch.P,e=(t%4)<0.12?'blink':((t%9)>7?'open':'smile');if(P.expr!==e){P.expr=e;P.faceMat.map=P.faceMat.emissiveMap=faceSkin(P.fv,e,P.skinHex);}pv.r.render(pv.s,pv.c);}
 $('#famApply').onclick=()=>{cfg=draft;store.set('shimnol_family',cfg);const c=game.ctrl;const p=c?{x:c.pos.x,z:c.pos.z}:START;
   const at=nearFree(...cellOf(p))?p:START;buildMyFamily(at);closePanels();toast('우리 가족을 바꿨어요',true);};
 $('#bFam').onclick=openFam;
@@ -3112,7 +3127,7 @@ function syncMesh(m,dt,t){const P=m.c.P,rig=m.c.rig,root=m.c.root;
   P.head.rotation.z=cry?Math.sin(t*9)*0.12:Math.sin(t*1.3+m.id)*0.04;
   m.blinkT-=dt;if(m.blinkT<0){m.blinkT=rnd(2.2,5.5);m.blinkOn=0.13;}if(m.blinkOn>0)m.blinkOn-=dt;
   if(m.joyT>0){m.joyT-=dt;open=true;}
-  const e=cry?'cry':shut?'sleep':open?'open':m.blinkOn>0?'blink':'smile';if(P.expr!==e){P.expr=e;P.faceMat.map=P.faceMat.emissiveMap=faceTex(P.fv,e);}
+  const e=cry?'cry':shut?'sleep':open?'open':m.blinkOn>0?'blink':'smile';if(P.expr!==e){P.expr=e;P.faceMat.map=P.faceMat.emissiveMap=faceSkin(P.fv,e,P.skinHex);}
   P.phone.visible=m.pose==='phone';P.rod.visible=m.pose==='fish';}
 function placeCarried(k){const a=k.carriedBy;const fx=Math.sin(a.yaw),fz=Math.cos(a.yaw);
   k.pos.set(a.pos.x+fx*0.3*a.scale,a.pos.y+(a.kid?0.45:0.62)*a.scale,a.pos.z+fz*0.3*a.scale);k.yaw=a.yaw+Math.PI;}
