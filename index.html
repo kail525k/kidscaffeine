@@ -428,7 +428,14 @@ function weighted(w){const s=w.reduce((a,b)=>a+b[1],0);if(s<=0)return null;let r
 /* ---------- 렌더러 ---------- */
 const canvas=$('#c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+const PR={max:Math.min(devicePixelRatio,1.75),cur:Math.min(devicePixelRatio,1.75),win:[],t:0,lastChange:0,lowT:0};renderer.setPixelRatio(PR.cur);
+// 화면 해상도 자동 맞춤: 프레임이 자주 늦으면 조금 낮추고, 아주 여유 있으면 다시 올림(바꿀 때마다 잠깐 멈추므로 드물게)
+function prTick(ms){const now=performance.now();PR.win.push(ms);if(PR.win.length>180)PR.win.shift();if(PR.win.length<120||now-PR.lastChange<4000||document.hidden)return;
+  let slow=0;for(const x of PR.win)if(x>21)slow++;const r=slow/PR.win.length;
+  if(r>0.08&&PR.cur>1){PR.cur=Math.max(1,+(PR.cur-0.25).toFixed(2));PR.fast=0;}
+  else if(r<0.01&&PR.cur<PR.max){if(!PR.fast)PR.fast=now;if(now-PR.fast<10000)return;PR.cur=Math.min(PR.max,+(PR.cur+0.25).toFixed(2));PR.fast=0;}
+  else{PR.fast=0;return;}
+  renderer.setPixelRatio(PR.cur);renderer.setSize(innerWidth,innerHeight,false);PR.win.length=0;PR.lastChange=now;}
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 const scene=new THREE.Scene();scene.background=new THREE.Color('#fde9d6');scene.fog=new THREE.Fog('#fde9d6',90,170);
@@ -2111,7 +2118,7 @@ function endBrick(){if(!BR.on)return;BR.on=false;const sc=BR.score,m=BR.who;RETR
   const r=sc>=500?2:sc>=250?1:0;me.coins+=r;if(m)say(m,sc>=250?`${sc}점! 손가락이 기억하네`:`${sc}점… 한 판만 더`,2.4);toast(`벽돌깨기 ${sc}점`+(r?` · 코인 ${r}개 받았어요`:' · 250점 넘으면 코인!'),true);brLevel(1);BR.lives=3;BR.lv=1;BR.score=0;updateHUD();}
 function brickTick(dt){if(!BR.cv)return;if(BR.on){if($('#brick').classList.contains('hidden')){endBrick();return;}if(BR.over){BR.over-=dt;if(BR.over<=0){BR.over=0;brDraw();endBrick();return;}}else brUpdate(Math.min(dt,0.033),false);brDraw();$('#brickS').textContent=`${BR.score}점 · 목숨 ${BR.lives}`;
     if(BR.who){BR.who.pos.set(RETROSPOT.x,0,RETROSPOT.z);BR.who.yaw=Math.PI;BR.who.pose='work';}}
-  else{BR.acc+=dt;if(BR.acc>0.05){if(!BR.bricks.length)brLevel(1);brUpdate(BR.acc,true);brDraw();BR.acc=0;}}}
+  else{BR.acc+=dt;if(BR.acc>0.1){if(Math.hypot(cam.tx-RETROSPOT.x,cam.tz-RETROSPOT.z)<30){if(!BR.bricks.length)brLevel(1);brUpdate(Math.min(BR.acc,0.1),true);brDraw();}BR.acc=0;}}}
 {const cvEl=$('#brickC'),mv=e=>{if(!BR.on)return;const r=cvEl.getBoundingClientRect();BR.pad.x=clamp((e.clientX-r.left)/r.width*240,BR.pad.w/2+2,238-BR.pad.w/2);};
  cvEl.addEventListener('pointerdown',e=>{cvEl.setPointerCapture(e.pointerId);mv(e);});cvEl.addEventListener('pointermove',mv);
  for(const [id,k] of [['#brickL','kl'],['#brickR','kr']]){const b=$(id);b.addEventListener('pointerdown',()=>BR[k]=1);for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>BR[k]=0);}
@@ -2818,7 +2825,9 @@ function bubTick(dt,t){for(let i=bubs.length-1;i>=0;i--){const o=bubs[i];o.t+=dt
 const FISH=[],ripples=[];let fishCatchT=-9;
 const mkFish=()=>({x:rnd(0.1,0.9),y:rnd(0.1,0.9),a:rnd(0,6.28),sp:rnd(0.06,0.12),c:pick(['#ffb347','#ff6f91','#ffe066','#7fe0ff','#b9a3ff'])});
 for(let i=0;i<10;i++)FISH.push(mkFish());
-function floorTick(dt,t){const g=floorG,S=256;const gr=g.createLinearGradient(0,0,S,S);gr.addColorStop(0,'#0f5ea8');gr.addColorStop(1,'#2aa9e0');g.fillStyle=gr;g.fillRect(0,0,S,S);
+const FLT={acc:0};
+function floorTick(dt0,t){FLT.acc+=dt0;if(FLT.acc<1/15)return;const dt=Math.min(FLT.acc,0.2);FLT.acc=0;
+  if(Math.hypot(cam.tx-(FLOOR.x0+FLOOR.x1)/2,cam.tz-(FLOOR.z0+FLOOR.z1)/2)>30)return;const g=floorG,S=256;const gr=g.createLinearGradient(0,0,S,S);gr.addColorStop(0,'#0f5ea8');gr.addColorStop(1,'#2aa9e0');g.fillStyle=gr;g.fillRect(0,0,S,S);
   g.strokeStyle='rgba(255,255,255,0.12)';g.lineWidth=3;for(let i=0;i<6;i++){g.beginPath();for(let x=0;x<=S;x+=16){const y=i*46+Math.sin(x*0.05+t*1.5+i)*8;x?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();}
   const W=FLOOR.x1-FLOOR.x0,H=FLOOR.z1-FLOOR.z0,feet=[];for(const m of all)if(inRect(m.pos,FLOOR)&&m.pos.y<0.3)feet.push({u:(m.pos.x-FLOOR.x0)/W,v:(m.pos.z-FLOOR.z0)/H,m});
   for(const f of feet)if(Math.random()<dt*2.5)ripples.push({u:f.u,v:f.v,r:0});
@@ -3305,7 +3314,7 @@ function updateCamera(dt){const p=game.ctrl;if(!p)return;let r=p.c.root.position
   cx=Math.max(cx,-HX+0.7);cz=Math.max(cz,-HZ+0.7);const tX=WX(cam.tx),tZ=WZ(cam.tz);camera.position.set(tX+(cx-cam.tx),cy,tZ+(cz-cam.tz));camera.lookAt(tX,cam.ty,tZ);}
 
 /* ---------- 넓은 맵 그리기 ---------- */
-const _wv=new THREE.Vector3(),_wb=new THREE.Box3(),_wm=new THREE.Matrix4(),warpUndo=[],warpInst=[];let warpReady=false,warpF=0;
+const _wv=new THREE.Vector3(),_wb=new THREE.Box3(),_wm=new THREE.Matrix4(),warpUndo=[],warpInst=[],WSC=[0,1,2,4,5,6,8,9,10],_wst=[];let warpReady=false,warpF=0,warpN=0,warpD=new Float64Array(8192);
 function warpInit(){scene.updateMatrixWorld(true);const chars=new Set(all.concat(staffs,NET.list).map(m=>m.c.root)),L=[];
   for(const top of scene.children){if(chars.has(top))continue;
     top.traverse(o=>{if(!(o.isMesh||o.isLine||o.isPoints))return;if(o.isInstancedMesh){o.frustumCulled=false;return;}
@@ -3332,23 +3341,82 @@ function warpInit(){scene.updateMatrixWorld(true);const chars=new Set(all.concat
     o.userData.__w=r;}
   warpReady=true;}
 function warpInstanced(o){const a=o.instanceMatrix.array,n=o.count;if(!n)return;let b=o.userData.__wbuf;if(!b||b.length<a.length)b=o.userData.__wbuf=new Float32Array(a.length);
-  b.set(a.subarray(0,n*16));let ch=false;const sc=o.userData.wscale||1;for(let i=0;i<n;i++){const j=i*16,x=a[j+12],z=a[j+14],nx=WX(x),nz=WZ(z);if(nx!==x||nz!==z){a[j+12]=nx;a[j+14]=nz;ch=true;}if(sc!==1){for(const c of [0,1,2,4,5,6,8,9,10])a[j+c]*=sc;ch=true;}}
+  b.set(a.subarray(0,n*16));let ch=false;const sc=o.userData.wscale||1;for(let i=0;i<n;i++){const j=i*16,x=a[j+12],z=a[j+14],nx=WX(x),nz=WZ(z);if(nx!==x||nz!==z){a[j+12]=nx;a[j+14]=nz;ch=true;}if(sc!==1){for(let q=0;q<9;q++)a[j+WSC[q]]*=sc;ch=true;}}
   if(ch){o.instanceMatrix.needsUpdate=true;warpInst.push(o);}}
-function warpApply(){warpUndo.length=0;warpInst.length=0;scene.updateMatrixWorld();const fk=(warpF++)&7;
-  for(const top of scene.children){const grp=!(top.isMesh||top.isLine||top.isPoints||top.isSprite)&&(Math.abs(top.position.x)+Math.abs(top.position.z)>0.01);
+// 매 프레임: 정적인 물체는 옮김값만 더하고, 움직인 물체는 그때 위치로. 같은 묶음(SB)에 합쳐진 물체는 건너뜀
+function warpPush(o,dx,dz){if(warpN*2+2>warpD.length){const n=new Float64Array(warpD.length*2);n.set(warpD);warpD=n;}warpUndo[warpN]=o;warpD[warpN*2]=dx;warpD[warpN*2+1]=dz;warpN++;}
+function warpLeaf(o,grp,gdx,gdz,fk){if(!(o.isMesh||o.isLine||o.isPoints||o.isSprite))return;if(o.isInstancedMesh){warpInstanced(o);o.customDepthMaterial=o.instanceColor?DEPTH_IC:DEPTH_I;return;}
+  const sbi=o.userData.__sbi;if(sbi&&!sbi.out)return;
+  const e=o.matrixWorld.elements,r=o.userData.__w;
+  if(r&&!r.dyn){const q=r.snap;let same=true;if(r.k===fk)for(let i=0;i<16;i++){if(Math.abs(q[i]-e[i])>1e-5){same=false;break;}}
+    if(same){if(r.dx||r.dz){e[12]+=r.dx;e[14]+=r.dz;warpPush(o,r.dx,r.dz);}return;}
+    r.dyn=true;if(r.og)o.geometry=r.og;}
+  let dx=gdx,dz=gdz;
+  if(!grp){const g=o.geometry;if(g&&g.attributes&&g.attributes.position){if(!g.boundingSphere)g.computeBoundingSphere();_wv.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);}else _wv.setFromMatrixPosition(o.matrixWorld);dx=WX(_wv.x)-_wv.x;dz=WZ(_wv.z)-_wv.z;}
+  if((dx||dz)&&isFinite(dx+dz)){e[12]+=dx;e[14]+=dz;warpPush(o,dx,dz);}}
+function warpApply(){warpN=0;warpInst.length=0;scene.updateMatrixWorld();const fk=(warpF++)&7;sbCheck();
+  const TC=scene.children;for(let ti=0;ti<TC.length;ti++){const top=TC[ti];if(top.userData.__sb)continue;const grp=!(top.isMesh||top.isLine||top.isPoints||top.isSprite)&&(Math.abs(top.position.x)+Math.abs(top.position.z)>0.01);
     const gdx=grp?WX(top.position.x)-top.position.x:0,gdz=grp?WZ(top.position.z)-top.position.z:0;
-    top.traverse(o=>{if(!(o.isMesh||o.isLine||o.isPoints||o.isSprite))return;if(o.isInstancedMesh){warpInstanced(o);return;}
-      const e=o.matrixWorld.elements,r=o.userData.__w;
-      if(r&&!r.dyn){const q=r.snap;let same=true;if(r.k===fk)for(let i=0;i<16;i++){if(Math.abs(q[i]-e[i])>1e-5){same=false;break;}}
-        if(same){if(r.dx||r.dz){e[12]+=r.dx;e[14]+=r.dz;warpUndo.push(o,r.dx,r.dz);}return;}
-        r.dyn=true;if(r.og)o.geometry=r.og;}
-      let dx=gdx,dz=gdz;
-      if(!grp){const g=o.geometry;if(g&&g.attributes&&g.attributes.position){if(!g.boundingSphere)g.computeBoundingSphere();_wv.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);}else _wv.setFromMatrixPosition(o.matrixWorld);dx=WX(_wv.x)-_wv.x;dz=WZ(_wv.z)-_wv.z;}
-      if((dx||dz)&&isFinite(dx+dz)){e[12]+=dx;e[14]+=dz;warpUndo.push(o,dx,dz);}});}}
-function warpUndoAll(){for(let i=0;i<warpUndo.length;i+=3){const e=warpUndo[i].matrixWorld.elements;e[12]-=warpUndo[i+1];e[14]-=warpUndo[i+2];}
+    let sp=0;_wst[sp++]=top;while(sp){const o=_wst[--sp];_wst[sp]=null;warpLeaf(o,grp,gdx,gdz,fk);const ch=o.children;for(let i=0;i<ch.length;i++)_wst[sp++]=ch[i];}}}
+function warpUndoAll(){for(let i=0;i<warpN;i++){const e=warpUndo[i].matrixWorld.elements;e[12]-=warpD[i*2];e[14]-=warpD[i*2+1];warpUndo[i]=null;}warpN=0;
   for(const o of warpInst){o.instanceMatrix.array.set(o.userData.__wbuf.subarray(0,o.count*16));o.instanceMatrix.needsUpdate=true;}}
+/* ---------- 정적 묶음(SB): 움직이지 않는 장식·구조물을 재질별로 합쳐서 그리기 횟수를 크게 줄임 ----------
+   - 색만 다른 일반 재질은 색을 꼭짓점에 구워서 한 묶음으로(같은 종류·거칠기·양면·발광끼리)
+   - 그림·무늬가 있는 재질은 재질마다 한 묶음
+   - 원래 물체는 그대로 두고 그리기만 쉬게 함(layers). 원래 물체가 움직이거나, 숨겨지거나, 재질·색이 바뀌면 바로 묶음에서 빼서 원래대로 그림 */
+const SB={on:true,items:[],batches:new Map(),mats:new Map(),dirty:new Set(),built:false,at:0,cell:40};
+const DEPTH_I=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}),DEPTH_IC=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});
+const SB_BAKE=new Set(['MeshStandardMaterial','MeshLambertMaterial','MeshBasicMaterial','MeshPhongMaterial','MeshToonMaterial']);
+function sbMatKey(m){const bake=SB_BAKE.has(m.type)&&!m.map&&!m.emissiveMap&&!m.alphaMap&&!m.aoMap&&!m.lightMap&&!m.bumpMap&&!m.normalMap&&!m.roughnessMap&&!m.metalnessMap&&!m.envMap&&!m.vertexColors&&m.onBeforeCompile===THREE.Material.prototype.onBeforeCompile;
+  if(!bake)return {bake:false,key:'m'+m.id};
+  const em=m.emissive?m.emissive.getHex()+':'+(m.emissiveIntensity??1):'';return {bake:true,key:[m.type,(m.roughness??-1).toFixed(2),(m.metalness??-1).toFixed(2),m.side,m.flatShading?1:0,m.fog?1:0,m.toneMapped?1:0,m.wireframe?1:0,em,m.depthWrite?1:0,m.depthTest?1:0,m.polygonOffset?m.polygonOffsetFactor+','+m.polygonOffsetUnits:''].join('|')};}
+function sbMatSnap(m,S){const c=m.color?m.color.getHex():0,e=m.emissive?m.emissive.getHex():0,ei=m.emissiveIntensity??1;
+  if(S&&S.c===c&&S.e===e&&S.ei===ei&&S.op===m.opacity&&S.tr===m.transparent&&S.vi===m.visible&&S.map===m.map&&S.ver===m.version)return S;return {c,e,ei,op:m.opacity,tr:m.transparent,vi:m.visible,map:m.map,ver:m.version};}
+function sbBuild(){const chars=new Set(all.concat(staffs,NET.list).map(m=>m.c.root));const v=new THREE.Vector3();
+  for(const top of scene.children){if(chars.has(top)||top.userData.__sb)continue;
+    top.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||o.userData.__sbi)return;const r=o.userData.__w,m=o.material,g=o.geometry;
+      if(!r||r.dyn||!m||Array.isArray(m)||m.transparent||m.opacity<1||!m.visible||o.renderOrder!==0||!g||!g.attributes.position||g.morphAttributes&&Object.keys(g.morphAttributes).length)return;
+      if(o.onBeforeRender!==THREE.Object3D.prototype.onBeforeRender||o.customDepthMaterial||o.layers.mask!==1)return;
+      const anc=[];let p=o,vis=true;while(p&&p!==scene){if(!p.visible){vis=false;break;}anc.push(p);p=p.parent;}if(!vis)return;
+      const mk=sbMatKey(m),hasUV=!mk.bake&&!!g.attributes.uv;v.setFromMatrixPosition(o.matrixWorld);
+      const cell=Math.floor(WX(v.x)/SB.cell)+','+Math.floor(WZ(v.z)/SB.cell),bkey=mk.key+'#'+(o.castShadow?1:0)+(o.receiveShadow?1:0)+(hasUV?1:0)+'#'+cell;
+      const it={o,m,g,pv:g.attributes.position.version,snap:Float64Array.from(o.matrixWorld.elements),anc,dx:r.dx,dz:r.dz,bkey,bake:mk.bake,out:false};
+      if(!SB.mats.has(m))SB.mats.set(m,{snap:sbMatSnap(m),items:[]});SB.mats.get(m).items.push(it);
+      let B=SB.batches.get(bkey);if(!B){B={key:bkey,items:[],mesh:null,bake:mk.bake,mat:m,cast:o.castShadow,recv:o.receiveShadow,uv:hasUV};SB.batches.set(bkey,B);}B.items.push(it);it.B=B;SB.items.push(it);});}
+  for(const B of SB.batches.values()){if(B.items.length<2){for(const it of B.items){it.out=true;}continue;}sbRebuild(B);}
+  for(const it of SB.items)if(!it.out){it.o.userData.__sbi=it;it.o.layers.disable(0);}
+  SB.items=SB.items.filter(it=>!it.out);SB.built=true;}
+const _sm=new THREE.Matrix4(),_sn=new THREE.Matrix3(),_sv=new THREE.Vector3(),_sc=new THREE.Color();
+function sbRebuild(B){const L=B.items.filter(it=>!it.out);if(B.mesh){scene.remove(B.mesh);B.mesh.geometry.dispose();B.mesh=null;}if(L.length<1)return;
+  let nv=0,ni=0;for(const it of L){nv+=it.g.attributes.position.count;ni+=it.g.index?it.g.index.count:it.g.attributes.position.count;}
+  const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),uv=B.uv?new Float32Array(nv*2):null,col=B.bake?new Float32Array(nv*3):null,idx=nv>65535?new Uint32Array(ni):new Uint16Array(ni);let vo=0,io=0;
+  for(const it of L){const g=it.g,P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv,n=P.count;_sm.fromArray(it.snap);_sm.elements[12]+=it.dx;_sm.elements[14]+=it.dz;_sn.getNormalMatrix(_sm);
+    if(B.bake)_sc.copy(it.m.color||_sc.set(1,1,1));
+    for(let i=0;i<n;i++){_sv.fromBufferAttribute(P,i).applyMatrix4(_sm);pos[(vo+i)*3]=_sv.x;pos[(vo+i)*3+1]=_sv.y;pos[(vo+i)*3+2]=_sv.z;
+      if(N){_sv.fromBufferAttribute(N,i).applyMatrix3(_sn).normalize();nor[(vo+i)*3]=_sv.x;nor[(vo+i)*3+1]=_sv.y;nor[(vo+i)*3+2]=_sv.z;}
+      if(uv&&U){uv[(vo+i)*2]=U.getX(i);uv[(vo+i)*2+1]=U.getY(i);}
+      if(col){col[(vo+i)*3]=_sc.r;col[(vo+i)*3+1]=_sc.g;col[(vo+i)*3+2]=_sc.b;}}
+    if(g.index){const ix=g.index.array;for(let k=0;k<ix.length;k++)idx[io+k]=ix[k]+vo;io+=ix.length;}else{for(let k=0;k<n;k++)idx[io+k]=vo+k;io+=n;}
+    vo+=n;}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));if(uv)geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));if(col)geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+  geo.setIndex(new THREE.BufferAttribute(idx,1));geo.computeBoundingSphere();
+  let mat=B.mat;if(B.bake){if(!B.bmat){B.bmat=B.mat.clone();if(B.bmat.color)B.bmat.color.set(0xffffff);B.bmat.vertexColors=true;}mat=B.bmat;}
+  const mesh=new THREE.Mesh(geo,mat);mesh.castShadow=B.cast;mesh.receiveShadow=B.recv;mesh.matrixAutoUpdate=false;mesh.userData.__sb=true;scene.add(mesh);mesh.updateMatrixWorld(true);B.mesh=mesh;}
+function sbOut(it){if(it.out)return;it.out=true;it.o.layers.enable(0);it.o.userData.__sbi=null;SB.dirty.add(it.B);}
+// 투명+양면 재질은 three.js가 매 프레임 두 번 그리면서 셰이더를 다시 고름(메모리·시간 낭비) → 한 번에 그리게
+function singlePass(){scene.traverse(o=>{const m=o.material;if(m&&!Array.isArray(m)&&m.transparent&&m.side===THREE.DoubleSide&&!m.forceSinglePass)m.forceSinglePass=true;});}
+function sbCheck(){if(((SB.sp=(SB.sp||0)+1)%300)===1)singlePass();if(!SB.on)return;
+  if(!SB.built){if(warpReady&&++SB.at>90)sbBuild();return;}
+  const ML=SB.ml||(SB.ml=[...SB.mats.entries()]);for(let i=0;i<ML.length;i++){const m=ML[i][0],S=ML[i][1],s=sbMatSnap(m,S.snap);if(s!==S.snap){S.snap=s;for(const it of S.items)sbOut(it);}}
+  const IT=SB.items;for(let n=0;n<IT.length;n++){const it=IT[n];if(it.out)continue;const o=it.o,e=o.matrixWorld.elements,q=it.snap;let ch=o.geometry!==it.g||o.material!==it.m||it.g.attributes.position.version!==it.pv;
+    if(!ch)for(let i=0;i<16;i++){if(Math.abs(q[i]-e[i])>1e-5){ch=true;break;}}
+    if(!ch){const A=it.anc;for(let i=0;i<A.length;i++)if(!A[i].visible){ch=true;break;}}
+    if(ch)sbOut(it);}
+  if(SB.dirty.size){let k=0;for(const B of SB.dirty){sbRebuild(B);SB.dirty.delete(B);if(++k>=2)break;}}}
+
 function renderWorld(){if(!WARP.on){renderer.render(scene,camera);return;}if(!warpReady)warpInit();
-  {const tx=Math.round(WX(cam.tx)/2)*2,tz=Math.round(WZ(cam.tz)/2)*2;if(sun.target.position.x!==tx||sun.target.position.z!==tz){sun.target.position.set(tx,0,tz);sun.position.set(tx-8,26,tz+14);}}
+  {const tx=Math.round(WX(cam.tx)/2)*2,tz=Math.round(WZ(cam.tz)/2)*2;if(sun.target.position.x!==tx||sun.target.position.z!==tz){sun.target.position.set(tx,0,tz);sun.position.set(tx-8,26,tz+14);}
+   const sc=sun.shadow.camera,hs=Math.round(clamp(cam.dist*2.6,22,34)/2)*2;if(sc.right!==hs){sc.left=-hs;sc.right=hs;sc.top=hs*0.82;sc.bottom=-hs*0.76;sc.updateProjectionMatrix();}}
   scene.matrixWorldAutoUpdate=false;warpApply();renderer.render(scene,camera);warpUndoAll();scene.matrixWorldAutoUpdate=true;}
 /* ---------- 메인 루프 ---------- */
 function step(dt){
@@ -3364,7 +3432,7 @@ function step(dt){
   for(const m of all)if(m.carriedBy)placeCarried(m);
   for(const m of all)m.bubT-=dt;for(const s of staffs)s.bubT-=dt;}
 let last=performance.now(),hudT=0;
-function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;const t=now/1000;
+function frame(now){const fms=now-last;const dt=Math.min(0.05,fms/1000);last=now;const t=now/1000;if(fms>0&&fms<500)prTick(fms);
   step(dt);netTick(dt);
   for(const m of all)syncMesh(m,dt,t);for(const s of staffs)syncMesh(s,dt,t);remoteSync(dt,t);crowdSync(dt,t);
   animWorld(t,dt);updateCamera(dt);renderWorld();placeLabels();crowdLabels(dt);pvTick(dt,t);moleTick(dt);brickTick(dt);
@@ -3655,7 +3723,7 @@ function crowdSync(dt,t){if(!CROWD.sets)return;const now=performance.now(),k=1-M
       _ce.set(rx,s.yaw,0,'YXZ');_cq.setFromEuler(_ce);_cs.set(sc,sc,sc);_cp.set(x,y,z);_cm.compose(_cp,_cq,_cs);const i=set.n++;
       const C=d.C;for(const part of ['legs','body','head','hair','eyes']){const im=set.parts[part];im.setMatrixAt(i,_cm);if(part!=='eyes')im.setColorAt(i,q.sw&&(part==='legs'||part==='body')?C.sw:C[part]);}
       if(j===(F.fc||0)){F.fpos=F.fpos||new THREE.Vector3();F.fpos.set(x,y+(kid?1.6:2.0)*sc,z);}});}
-  for(const s of [0,1]){const set=CROWD.sets[s];for(const part in set.parts){const im=set.parts[part];im.count=set.n;if(set.n){im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;}}}}
+  for(const s of [0,1]){const set=CROWD.sets[s];for(const part in set.parts){const im=set.parts[part];im.count=set.n;im.visible=set.n>0;if(set.n){im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;}}}}
 function crowdLabels(dt){const W=innerWidth,H=innerHeight;for(const F of NET.fams.values()){let el=CROWD.bub.get(F.key);if(F.fbubT>0)F.fbubT-=dt;
     const on=F.fbubT>0&&F.fbub&&F.sp&&F.fpos&&!NET.mute.has(F.key);
     if(!on){if(el&&el.style.display!=='none')el.style.display='none';continue;}
@@ -3681,7 +3749,7 @@ function netBoot(){NET.id=newId();crowdBuild();KTPL=RD.cars.map(c=>{const g=c.g.
   setTimeout(()=>{if(NET.mode==='sb'&&window.claude&&typeof window.claude.use==='function'){NET.mode='claude';NET.delay=600;}netConnect();},700);}
 
 parkCart();parkStroller();buildGrid();buildOthers();buildMyFamily(START);netBoot();
-if(location.hash.startsWith('#debug'))window.__kc={NET,CROWD,crowdSync,lodTick,showFam,hideFam,onNetInfo,onNetFar,realFams,netTick,remoteSync,netConnect,netLeave,talkSay,openTalk,closeTalk,openNet,renderNet,npcBalance,fams,NPCDEFS,zoneOf,goToFam,encMine,myInfo,TRr:TR,THREE,scene,renderer,camera,obs,navGrid:()=>grid,cellOf,buildGrid,WARP,seats:typeof seats!=='undefined'?seats:null,game,all,me,staffs,release,shoesOff,openCheckin,quickCheckin,sanitizeAndGo,enterInside,goHome,step,seats,cam,RIDES,route,candidates:()=>candidates(game.ctrl),doAction,setControl,kidsOf,openFam,setTab,endGame,ck,renderCk,startChal,fireCannon,stackBlocks,blowBubbles,ACT,D1,D2,D3,TUBE_IN,GYM_START,CANNONS,bowl,familyPhoto,THROW,PHOTO,CLANES,BOUNCE,startCare,gatherKids,SHOP,TOY,DESKS,COOK_ST,SK,FIRE,giveBalloon,TR,SHOW,SHOWSEATS,TSTAIR,trainAt,MENU,placeOrder,renderMenu,openMenu,PICKUP,CLAWS,MOLEM,MOLE,startClaw,clawDrop,TABLES,HOOPSEAT:()=>HOOPSEAT,startHoop,hoopShoot,BR,startBrick,endBrick,brickTick,RD,roadAt,stopDrive,pcSeats,openPC,PCGAMES,WASH,WSLOT,washBurst,careActions,NURSE_IN,TOILET_IN,CH_IN,SH_IN,TOWEL,BOOTHS,startNeed,BB,SUPER,SPIR:()=>SPIR,giveCoffee,startPour,COFFEE_SPOT,route:route,burstBalls,splash,WPS,WPX,rivAt,TORN:()=>TORN,camBtn,NJ,roomOf,RAFTC:()=>RAFTC,inWP,inDeep,setSwim,playTogether,ROLEPLAY,pullFamilyIn,gearOn};
+if(location.hash.startsWith('#debug'))window.__kc={PR,SB,sbBuild,NET,CROWD,crowdSync,lodTick,showFam,hideFam,onNetInfo,onNetFar,realFams,netTick,remoteSync,netConnect,netLeave,talkSay,openTalk,closeTalk,openNet,renderNet,npcBalance,fams,NPCDEFS,zoneOf,goToFam,encMine,myInfo,TRr:TR,THREE,scene,renderer,camera,obs,navGrid:()=>grid,cellOf,buildGrid,WARP,seats:typeof seats!=='undefined'?seats:null,game,all,me,staffs,release,shoesOff,openCheckin,quickCheckin,sanitizeAndGo,enterInside,goHome,step,seats,cam,RIDES,route,candidates:()=>candidates(game.ctrl),doAction,setControl,kidsOf,openFam,setTab,endGame,ck,renderCk,startChal,fireCannon,stackBlocks,blowBubbles,ACT,D1,D2,D3,TUBE_IN,GYM_START,CANNONS,bowl,familyPhoto,THROW,PHOTO,CLANES,BOUNCE,startCare,gatherKids,SHOP,TOY,DESKS,COOK_ST,SK,FIRE,giveBalloon,TR,SHOW,SHOWSEATS,TSTAIR,trainAt,MENU,placeOrder,renderMenu,openMenu,PICKUP,CLAWS,MOLEM,MOLE,startClaw,clawDrop,TABLES,HOOPSEAT:()=>HOOPSEAT,startHoop,hoopShoot,BR,startBrick,endBrick,brickTick,RD,roadAt,stopDrive,pcSeats,openPC,PCGAMES,WASH,WSLOT,washBurst,careActions,NURSE_IN,TOILET_IN,CH_IN,SH_IN,TOWEL,BOOTHS,startNeed,BB,SUPER,SPIR:()=>SPIR,giveCoffee,startPour,COFFEE_SPOT,route:route,burstBalls,splash,WPS,WPX,rivAt,TORN:()=>TORN,camBtn,NJ,roomOf,RAFTC:()=>RAFTC,inWP,inDeep,setSwim,playTogether,ROLEPLAY,pullFamilyIn,gearOn};
 requestAnimationFrame(frame);
 }
 </script>
