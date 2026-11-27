@@ -3395,6 +3395,60 @@ function sbRebuild(B){const L=B.items.filter(it=>!it.out);if(B.mesh){scene.remov
   geo.setIndex(new THREE.BufferAttribute(idx,1));geo.computeBoundingSphere();
   let mat=B.mat;if(B.bake){if(!B.bmat){B.bmat=B.mat.clone();if(B.bmat.color)B.bmat.color.set(0xffffff);B.bmat.vertexColors=true;}mat=B.bmat;}
   const mesh=new THREE.Mesh(geo,mat);mesh.castShadow=B.cast;mesh.receiveShadow=B.recv;mesh.matrixAutoUpdate=false;mesh.userData.__sb=true;scene.add(mesh);mesh.updateMatrixWorld(true);B.mesh=mesh;}
+/* ---------- 캐릭터 묶어 그리기: 한 사람을 이루는 조각(팔·손, 다리·발, 몸·옷, 머리카락…)을 마디별로 하나로 → 그리기 횟수 약 1/3 ----------
+   색은 정점색, 피부 빛(emissive)·거칠기는 정점마다 넣어서 모양·색은 그대로. 조각이 움직이거나(깜빡임 등) 숨겨지면 알아채서 다시 묶거나 따로 그림 */
+const CB={on:true,mats:new Map(),list:new Set(),f:0,rr:0,n:0};
+const _kM=new THREE.Matrix4(),_kN=new THREE.Matrix3(),_kV=new THREE.Vector3(),CB_OBC=THREE.Material.prototype.onBeforeCompile,CB_OBR=THREE.Object3D.prototype.onBeforeRender;
+function cbMat(side,flat,metal){const k=side+'|'+flat+'|'+metal;let M=CB.mats.get(k);if(M)return M;
+  M=new THREE.MeshStandardMaterial({vertexColors:true,side,flatShading:!!flat,metalness:metal,roughness:1});
+  M.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 cbx;\nvarying vec4 vCbx;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCbx=cbx;');
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vCbx;').replace('vec3 totalEmissiveRadiance = emissive;','vec3 totalEmissiveRadiance = vCbx.rgb;').replace('#include <roughnessmap_fragment>','float roughnessFactor = vCbx.a;');};
+  M.customProgramCacheKey=()=>'cbx1';CB.mats.set(k,M);return M;}
+function cbOk(o){const m=o.material,g=o.geometry;return !!(o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&!o.userData.__cbm&&m&&m.type==='MeshStandardMaterial'&&!m.map&&!m.emissiveMap&&!m.alphaMap&&!m.aoMap&&!m.lightMap&&!m.bumpMap&&!m.normalMap&&!m.displacementMap&&!m.roughnessMap&&!m.metalnessMap&&!m.envMap&&!m.vertexColors&&!m.transparent&&m.opacity>=1&&m.visible&&!m.wireframe&&!m.alphaTest&&m.depthWrite&&m.depthTest&&!m.polygonOffset&&m.onBeforeCompile===CB_OBC
+  &&o.renderOrder===0&&o.onBeforeRender===CB_OBR&&!o.customDepthMaterial&&(o.layers.mask===1||o.userData.__cbi)&&g&&g.attributes.position&&g.attributes.normal&&!(g.morphAttributes&&g.morphAttributes.position)&&(g.index||g.attributes.position.count%3===0));}
+function cbSnap(it){const o=it.o,P=o.position,Q=o.quaternion,S=o.scale,s=it.s,m=it.m,c=m.color,e=m.emissive,ms=it.ms;
+  s[0]=P.x;s[1]=P.y;s[2]=P.z;s[3]=Q.x;s[4]=Q.y;s[5]=Q.z;s[6]=Q.w;s[7]=S.x;s[8]=S.y;s[9]=S.z;ms[0]=c.r;ms[1]=c.g;ms[2]=c.b;ms[3]=e.r;ms[4]=e.g;ms[5]=e.b;ms[6]=m.emissiveIntensity;ms[7]=m.roughness;ms[8]=m.metalness;it.vis=o.visible;it.mv=m.version;it.gv=it.g.attributes.position.version;}
+// 0 그대로 · 1 보임/색 바뀜(다시 묶기) · 2 움직임/재질 교체(따로 그리기)
+function cbDiff(it){const o=it.o;if(o.parent!==it.p||o.material!==it.m||o.geometry!==it.g||it.g.attributes.position.version!==it.gv)return 2;
+  const P=o.position,Q=o.quaternion,S=o.scale,s=it.s;if(P.x!==s[0]||P.y!==s[1]||P.z!==s[2]||Q.x!==s[3]||Q.y!==s[4]||Q.z!==s[5]||Q.w!==s[6]||S.x!==s[7]||S.y!==s[8]||S.z!==s[9])return 2;
+  const m=it.m;if(m.version!==it.mv||m.transparent||m.opacity<1||!m.visible||m.metalness!==it.ms[8])return 2;
+  if(o.visible!==it.vis)return 1;const c=m.color,e=m.emissive,ms=it.ms;if(c.r!==ms[0]||c.g!==ms[1]||c.b!==ms[2]||e.r!==ms[3]||e.g!==ms[4]||e.b!==ms[5]||m.emissiveIntensity!==ms[6]||m.roughness!==ms[7])return 1;return 0;}
+function cbHide(it){if(!it.o.userData.__cbi){it.o.userData.__cbi=1;it.o.layers.disable(0);}}
+function cbShow(it){if(it.o.userData.__cbi){it.o.userData.__cbi=0;it.o.layers.enable(0);}}
+function cbFree(g){if(g.mesh){g.mesh.removeFromParent();g.mesh.geometry.dispose();g.mesh=null;}}
+function cbRebuild(g){CB.rb=(CB.rb||0)+1;cbFree(g);g.pend=false;const L=[];for(const it of g.items){cbSnap(it);if(it.dyn||!it.o.visible||it.o.parent!==g.p){cbShow(it);continue;}L.push(it);}
+  if(L.length<2){for(const it of L)cbShow(it);return;}
+  let nv=0,ni=0;for(const it of L){const G=it.g;nv+=G.attributes.position.count;ni+=G.index?G.index.count:G.attributes.position.count;}
+  const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),col=new Float32Array(nv*3),ex=new Float32Array(nv*4),idx=nv>65535?new Uint32Array(ni):new Uint16Array(ni);let vo=0,io=0,cast=false,recv=false;
+  for(const it of L){const o=it.o,G=it.g,PA=G.attributes.position,NA=G.attributes.normal,n=PA.count,m=it.m;_kM.compose(o.position,o.quaternion,o.scale);_kN.getNormalMatrix(_kM);const flip=_kM.determinant()<0;
+    const cr=m.color.r,cg=m.color.g,cb=m.color.b,ei=m.emissiveIntensity,er=m.emissive.r*ei,eg=m.emissive.g*ei,eb=m.emissive.b*ei,ro=m.roughness;
+    for(let i=0;i<n;i++){const j=(vo+i)*3,q=(vo+i)*4;_kV.fromBufferAttribute(PA,i).applyMatrix4(_kM);pos[j]=_kV.x;pos[j+1]=_kV.y;pos[j+2]=_kV.z;
+      _kV.fromBufferAttribute(NA,i).applyMatrix3(_kN).normalize();nor[j]=_kV.x;nor[j+1]=_kV.y;nor[j+2]=_kV.z;col[j]=cr;col[j+1]=cg;col[j+2]=cb;ex[q]=er;ex[q+1]=eg;ex[q+2]=eb;ex[q+3]=ro;}
+    if(G.index){const ix=G.index.array,k0=G.drawRange&&G.drawRange.count!==Infinity?0:0;for(let k=0;k<ix.length;k+=3){idx[io+k]=ix[k]+vo;idx[io+k+1]=ix[flip?k+2:k+1]+vo;idx[io+k+2]=ix[flip?k+1:k+2]+vo;}io+=ix.length;}
+    else{for(let k=0;k<n;k+=3){idx[io+k]=vo+k;idx[io+k+1]=vo+(flip?k+2:k+1);idx[io+k+2]=vo+(flip?k+1:k+2);}io+=n;}
+    vo+=n;cast=cast||o.castShadow;recv=recv||o.receiveShadow;}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setAttribute('cbx',new THREE.BufferAttribute(ex,4));
+  geo.setIndex(new THREE.BufferAttribute(idx,1));geo.computeBoundingSphere();
+  const mesh=new THREE.Mesh(geo,cbMat(g.side,g.flat,g.metal));mesh.matrixAutoUpdate=false;mesh.userData.__cbm=true;mesh.castShadow=cast;mesh.receiveShadow=recv;g.p.add(mesh);g.mesh=mesh;for(const it of L)cbHide(it);}
+function cbCount(root){let n=0;root.traverse(o=>{if(o.isMesh&&!o.userData.__cbm)n++;});return n;}
+function cbDrop(ch){const C=ch.cb;if(!C)return;for(const g of C.groups){cbFree(g);for(const it of g.items)cbShow(it);}ch.cb=null;CB.list.delete(ch);}
+function cbScan(ch){const root=ch.c.root;cbDrop(ch);const G=new Map();let n=0;
+  root.traverse(o=>{if(!o.isMesh||o.userData.__cbm)return;n++;if(!cbOk(o))return;const m=o.material,p=o.parent;const mt=Math.round(m.metalness*100)/100;
+    const k=p.id+'|'+m.side+'|'+(m.flatShading?1:0)+'|'+mt;let g=G.get(k);if(!g)G.set(k,g={p,side:m.side,flat:m.flatShading?1:0,metal:mt,items:[],mesh:null,pend:false});
+    g.items.push({o,p,m,g:o.geometry,gv:0,s:new Float64Array(10),ms:new Float64Array(9),vis:o.visible,mv:0,dyn:false,ch:0});});
+  ch.cb={groups:[...G.values()].filter(g=>g.items.length>=2),n};for(const g of ch.cb.groups)cbRebuild(g);CB.list.add(ch);}
+function cbTick(){if(!CB.on)return;CB.f++;if(CB.f<20)return;const t0=performance.now();
+  for(let li=0;li<3;li++){const LS=li===0?all:li===1?staffs:NET.list;
+    for(let ci=0;ci<LS.length;ci++){const ch=LS[ci];if(!ch.c||!ch.c.root)continue;const root=ch.c.root;
+      if(!root.parent){if(ch.cb)cbDrop(ch);continue;}
+      if(!ch.cb){if(performance.now()-t0<1.5)cbScan(ch);continue;}
+      const GR=ch.cb.groups;for(let gi=0;gi<GR.length;gi++){const g=GR[gi];let need=g.pend;const IT=g.items;
+        for(let k=0;k<IT.length;k++){const it=IT[k];if(it.dyn)continue;const d=cbDiff(it);if(!d)continue;if(d===2||++it.ch>8)it.dyn=true;need=true;}
+        if(need){if(performance.now()-t0<3)cbRebuild(g);else if(!g.pend){cbFree(g);for(const it of IT)cbShow(it);g.pend=true;}}}}}
+  // 옷·머리 바꿔서 조각 수가 달라졌으면 다시 묶기(한 프레임에 한 명씩 돌아가며 확인)
+  const LL=all.length+staffs.length+NET.list.length;if(LL&&(CB.f&3)===0){const i=(CB.rr++)%LL,ch=i<all.length?all[i]:i<all.length+staffs.length?staffs[i-all.length]:NET.list[i-all.length-staffs.length];
+    if(ch&&ch.cb&&ch.c.root.parent&&cbCount(ch.c.root)!==ch.cb.n)cbScan(ch);}
+  if((CB.f%120)===0)for(const ch of CB.list)if(!ch.c.root.parent||!(all.includes(ch)||staffs.includes(ch)||NET.list.includes(ch)))cbDrop(ch);}
 function sbOut(it){if(it.out)return;it.out=true;if(!it.live)return;it.live=false;it.o.layers.enable(0);it.o.userData.__sbi=null;
   const M=it.B.mesh;if(M&&it.ic){const ia=M.geometry.index;ia.array.fill(it.v0,it.i0,it.i0+it.ic);ia.addUpdateRange(it.i0,it.ic);ia.needsUpdate=true;}}
 // 투명+양면 재질은 three.js가 매 프레임 두 번 그리면서 셰이더를 다시 고름(메모리·시간 낭비) → 한 번에 그리게
@@ -3431,7 +3485,7 @@ const FP=location.hash.startsWith('#debug')?{m:new Float64Array(12),worst:[],n:0
 function frame(now){const fms=now-last;const dt=Math.min(0.05,fms/1000);last=now;const t=now/1000;fpM(0);
   step(dt);fpM(1);netTick(dt);fpM(2);
   for(const m of all)syncMesh(m,dt,t);for(const s of staffs)syncMesh(s,dt,t);fpM(3);remoteSync(dt,t);crowdSync(dt,t);fpM(4);
-  animWorld(t,dt);fpM(5);updateCamera(dt);renderWorld();fpM(8);placeLabels();crowdLabels(dt);fpM(9);pvTick(dt,t);moleTick(dt);brickTick(dt);
+  animWorld(t,dt);fpM(5);updateCamera(dt);cbTick();renderWorld();fpM(8);placeLabels();crowdLabels(dt);fpM(9);pvTick(dt,t);moleTick(dt);brickTick(dt);
   hudT-=dt;if(hudT<=0){hudT=0.2;updateHUD();refreshActs();clockTick();}
   if(game.chal&&!game.chal.done){const c=game.chal;$('#chal').textContent=`정글짐 챌린지 ${(game.t-c.t0).toFixed(1)}초`+(c.top?' · 꼭대기 통과':'')+(c.racer?` · ${c.racer.name} ${c.kidT!=null?c.kidT.toFixed(1)+'초 도착':'달리는 중'}`:'');}
   toastTick(dt);phoneTick(dt);
@@ -3747,7 +3801,7 @@ function netBoot(){NET.id=newId();crowdBuild();KTPL=RD.cars.map(c=>{const g=c.g.
   setTimeout(()=>{if(NET.mode==='sb'&&window.claude&&typeof window.claude.use==='function'){NET.mode='claude';NET.delay=600;}netConnect();},700);}
 
 parkCart();parkStroller();buildGrid();buildOthers();buildMyFamily(START);netBoot();
-if(location.hash.startsWith('#debug'))window.__kc={FP,PR,SB,sbBuild,sbLive,NET,CROWD,crowdSync,lodTick,showFam,hideFam,onNetInfo,onNetFar,realFams,netTick,remoteSync,netConnect,netLeave,talkSay,openTalk,closeTalk,openNet,renderNet,npcBalance,fams,NPCDEFS,zoneOf,goToFam,encMine,myInfo,TRr:TR,THREE,scene,renderer,camera,obs,navGrid:()=>grid,cellOf,buildGrid,WARP,seats:typeof seats!=='undefined'?seats:null,game,all,me,staffs,release,shoesOff,openCheckin,quickCheckin,sanitizeAndGo,enterInside,goHome,step,seats,cam,RIDES,route,candidates:()=>candidates(game.ctrl),doAction,setControl,kidsOf,openFam,setTab,endGame,ck,renderCk,startChal,fireCannon,stackBlocks,blowBubbles,ACT,D1,D2,D3,TUBE_IN,GYM_START,CANNONS,bowl,familyPhoto,THROW,PHOTO,CLANES,BOUNCE,startCare,gatherKids,SHOP,TOY,DESKS,COOK_ST,SK,FIRE,giveBalloon,TR,SHOW,SHOWSEATS,TSTAIR,trainAt,MENU,placeOrder,renderMenu,openMenu,PICKUP,CLAWS,MOLEM,MOLE,startClaw,clawDrop,TABLES,HOOPSEAT:()=>HOOPSEAT,startHoop,hoopShoot,BR,startBrick,endBrick,brickTick,RD,roadAt,stopDrive,pcSeats,openPC,PCGAMES,WASH,WSLOT,washBurst,careActions,NURSE_IN,TOILET_IN,CH_IN,SH_IN,TOWEL,BOOTHS,startNeed,BB,SUPER,SPIR:()=>SPIR,giveCoffee,startPour,COFFEE_SPOT,route:route,burstBalls,splash,WPS,WPX,rivAt,TORN:()=>TORN,camBtn,NJ,roomOf,RAFTC:()=>RAFTC,inWP,inDeep,setSwim,playTogether,ROLEPLAY,pullFamilyIn,gearOn};
+if(location.hash.startsWith('#debug'))window.__kc={CB,cbScan,cbDrop,FP,PR,SB,sbBuild,sbLive,NET,CROWD,crowdSync,lodTick,showFam,hideFam,onNetInfo,onNetFar,realFams,netTick,remoteSync,netConnect,netLeave,talkSay,openTalk,closeTalk,openNet,renderNet,npcBalance,fams,NPCDEFS,zoneOf,goToFam,encMine,myInfo,TRr:TR,THREE,scene,renderer,camera,obs,navGrid:()=>grid,cellOf,buildGrid,WARP,seats:typeof seats!=='undefined'?seats:null,game,all,me,staffs,release,shoesOff,openCheckin,quickCheckin,sanitizeAndGo,enterInside,goHome,step,seats,cam,RIDES,route,candidates:()=>candidates(game.ctrl),doAction,setControl,kidsOf,openFam,setTab,endGame,ck,renderCk,startChal,fireCannon,stackBlocks,blowBubbles,ACT,D1,D2,D3,TUBE_IN,GYM_START,CANNONS,bowl,familyPhoto,THROW,PHOTO,CLANES,BOUNCE,startCare,gatherKids,SHOP,TOY,DESKS,COOK_ST,SK,FIRE,giveBalloon,TR,SHOW,SHOWSEATS,TSTAIR,trainAt,MENU,placeOrder,renderMenu,openMenu,PICKUP,CLAWS,MOLEM,MOLE,startClaw,clawDrop,TABLES,HOOPSEAT:()=>HOOPSEAT,startHoop,hoopShoot,BR,startBrick,endBrick,brickTick,RD,roadAt,stopDrive,pcSeats,openPC,PCGAMES,WASH,WSLOT,washBurst,careActions,NURSE_IN,TOILET_IN,CH_IN,SH_IN,TOWEL,BOOTHS,startNeed,BB,SUPER,SPIR:()=>SPIR,giveCoffee,startPour,COFFEE_SPOT,route:route,burstBalls,splash,WPS,WPX,rivAt,TORN:()=>TORN,camBtn,NJ,roomOf,RAFTC:()=>RAFTC,inWP,inDeep,setSwim,playTogether,ROLEPLAY,pullFamilyIn,gearOn};
 requestAnimationFrame(frame);
 }
 </script>
