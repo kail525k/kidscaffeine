@@ -564,7 +564,7 @@ let gateObs=block(7.8,10.4,11.75,12.15,1.0);sign('입장 게이트',10.3,1.45,11
   // 카운트다운 전광판
   const cv=document.createElement('canvas');cv.width=256;cv.height=96;B.cv=cv;B.tex=new THREE.CanvasTexture(cv);B.tex.colorSpace=THREE.SRGBColorSpace;
   const bd=new THREE.Mesh(new THREE.PlaneGeometry(1.1,0.41),new THREE.MeshBasicMaterial({map:B.tex}));bd.position.set(3.4,4.4,B.z+0.07);scene.add(bd);}
- postSign(['볼풀 슈퍼 타워','2세 이상 · 회오리 3세+'],8.6,3.3,0);}
+ postSign(['볼풀 슈퍼 타워','아기부터 할머니까지 · 온 가족 OK'],8.6,3.3,0);}
 
 // 아기 전용 존
 {const bf=mesh(new THREE.PlaneGeometry(7,6),'#fff0b3',-6,0.006,-5);bf.rotation.x=-Math.PI/2;bf.castShadow=false;
@@ -583,7 +583,7 @@ let gateObs=block(7.8,10.4,11.75,12.15,1.0);sign('입장 게이트',10.3,1.45,11
    const seat=mesh(new THREE.TorusGeometry(0.2,0.06,8,16),'#ff8fb1',0,0.35,0,j);seat.rotation.x=Math.PI/2;JUMPER.seat=seat;cyl(0.4,0.42,0.05,'#ffe066',0,0.025,0,j,20);}
  {cyl(0.18,0.22,0.6,'#9ad1ff',BUBBLER.x,0.3,BUBBLER.z);const f=mesh(new THREE.TorusGeometry(0.16,0.03,6,14),'#ff8fb1',BUBBLER.x,0.72,BUBBLER.z);f.rotation.x=Math.PI/2;}
  postSign(['아기 놀이터','엄마 아빠도 같이 놀아요'],-9.3,-1.4,0,{border:'#c9b6ff'});
- postSign(['아기 전용 존','0~24개월'],-2.0,-1.4,0,{border:'#c9b6ff'});}
+ postSign(['아기 놀이 존','0~24개월 · 온 가족 같이'],-2.0,-1.4,0,{border:'#c9b6ff'});}
 /* 모험 정글짐: 사다리 → 출렁다리 → 그물 → 꼭대기 → 튜브·물결 미끄럼틀 / 타잔 줄 / 공 대포 / 애벌레 터널 */
 const TUBE=new THREE.CatmullRomCurve3([new THREE.Vector3(-2.05,2.15,-13.4),new THREE.Vector3(-0.95,1.75,-13.75),new THREE.Vector3(-0.45,1.15,-12.4),new THREE.Vector3(-0.8,0.6,-10.9),new THREE.Vector3(-1.2,0.3,-9.75)]);
 const D1={x0:-10.9,x1:-8.6,z0:-14.6,z1:-11.8},D2={x0:-6.4,x1:-4.2,z0:-14.6,z1:-11.6},D3={x0:-4.2,x1:-2.0,z0:-14.6,z1:-12.0},BRIDGE={x0:-8.6,x1:-6.4,z0:-13.6,z1:-12.6};
@@ -637,7 +637,7 @@ const bridgePl=[],cannonM=[];let ropeM,targetM;
  for(const x of [1,10])mesh(new THREE.BoxGeometry(0.05,1.4,3.8),net,x,0.9,-12.75,scene,false);
  for(const x of [1,4.7,6.3,10])cyl(0.06,0.06,1.6,'#ff5f6d',x,0.8,-10.85);
  block(0.9,4.7,-10.95,-10.75,1.6);block(6.3,10.1,-10.95,-10.75,1.6);block(0.9,1.1,-14.6,-10.75,1.6);block(9.9,10.1,-14.6,-10.75,1.6);
- postSign(['트램폴린','3세 이상'],10.75,-11.35,0);}
+ postSign(['트램폴린','온 가족 OK'],10.75,-11.35,0);}
 // 클라이밍(초급·중급·상급 코스, 꼭대기 종) + 짚라인 타워(짧은 코스·롱 코스)
 const ZIPA=new THREE.Vector3(20.8,4.3,-12),ZIPB=new THREE.Vector3(13.2,2.4,-12),ZIPC=new THREE.Vector3(20.95,4.3,-11.7),ZIPD=new THREE.Vector3(13.7,2.4,2.0);
 const ZIPYAW=Math.atan2(ZIPD.x-ZIPC.x,ZIPD.z-ZIPC.z);
@@ -661,7 +661,7 @@ function cable(a,b){const L=a.distanceTo(b),m=mesh(new THREE.CylinderGeometry(0.
  cyl(0.08,0.08,2.6,'#ff5f6d',13.55,1.3,1.85);{const mt=mesh(new THREE.BoxGeometry(1.6,0.12,1.5),'#ffd23f',13.4,0.06,2.55);mt.castShadow=false;}
  const mkT=c=>{const g=new THREE.Group();scene.add(g);boxM(0.25,0.18,0.18,c,0,0,0,g);cyl(0.02,0.02,0.9,'#2b2a33',0,-0.5,0,g);return g;};
  trolley=mkT('#ff5f6d');trolley.position.copy(ZIPA);trolley2=mkT('#ffd23f');trolley2.position.copy(ZIPC);
- postSign(['클라이밍·짚라인','어른도 OK · 5세 이상'],12.4,-13.2,0);postSign(['롱 짚라인 도착','어른도 OK'],12.6,1.9,0,{border:'#ffd23f'});}
+ postSign(['클라이밍·짚라인','아기부터 할아버지까지 OK'],12.4,-13.2,0);postSign(['롱 짚라인 도착','온 가족 OK'],12.6,1.9,0,{border:'#ffd23f'});}
 // 레이싱 카트
 // 키즈카페인 드라이브: 키즈카페 한 바퀴 도는 일방통행 도로 · 신호등 5곳 · 건널목 · 주차장/충전소 · 세차장
 const karts=[];
@@ -699,7 +699,7 @@ function lightState(Lg){const T=(RD.clock+Lg.off)%18;return T<9?'g':T<11?'y':'r'
  const pl=mesh(new THREE.PlaneGeometry(5.6,1.15),'#6a7080',15.75,0.013,RD.pz);pl.rotation.x=-Math.PI/2;pl.castShadow=false;pl.receiveShadow=true;
  for(const b of RD.bays){for(const sd of [-1,1]){const ln=mesh(new THREE.PlaneGeometry(0.05,1.1),'#ffffff',b+sd*0.62,0.016,RD.pz);ln.rotation.x=-Math.PI/2;ln.castShadow=false;}
    const k=boxM(0.22,0.75,0.16,'#ffffff',b+0.62,0.375,RD.pz+0.62);boxM(0.16,0.12,0.01,'#5fd38d',b+0.62,0.6,RD.pz+0.53);cyl(0.012,0.012,0.5,'#2b2a33',b+0.5,0.45,RD.pz+0.5).rotation.z=0.5;block(b+0.5,b+0.74,RD.pz+0.52,RD.pz+0.72,9);}
- sign(['키즈카페인 주차장 · 충전소','드라이브 3세 이상 · 어른도 OK'],15.75,2.0,RD.pz+0.9,0,2.6,{border:'#5fd38d'});for(const x of [12.95,18.55])cyl(0.05,0.05,2.1,'#3b3f55',x,1.05,RD.pz+0.9);
+ sign(['키즈카페인 주차장 · 충전소','드라이브 · 온 가족 OK'],15.75,2.0,RD.pz+0.9,0,2.6,{border:'#5fd38d'});for(const x of [12.95,18.55])cyl(0.05,0.05,2.1,'#3b3f55',x,1.05,RD.pz+0.9);
  // 세차장
  {const W=RD.wash;for(const x of [W.x-0.78,W.x+0.78]){boxM(0.12,1.7,0.12,'#3fa7ff',x,0.85,W.z);block(x-0.08,x+0.08,W.z-0.08,W.z+0.08,9);}boxM(1.7,0.14,0.5,'#3fa7ff',W.x,1.72,W.z);sign(['부글부글 자동세차'],W.x,1.95,W.z-0.26,Math.PI,1.3,{size:70,border:'#3fa7ff'});
   RD.brush=[];for(const dx of [-0.6,0.6]){const b=cyl(0.13,0.13,1.0,'#7fd8ff',W.x+dx,0.62,W.z);RD.brush.push(b);for(let k=0;k<4;k++){const f=boxM(0.27,0.06,0.04,'#ffffff',0,-0.35+k*0.23,0,b);}}
@@ -723,7 +723,7 @@ const boats=[];
 {boxM(5,0.45,3,'#c9a27c',15.5,0.22,5);const wt=mesh(new THREE.PlaneGeometry(4.5,2.5),'#5ec4f0',15.5,0.46,5);wt.rotation.x=-Math.PI/2;wt.castShadow=false;
  for(let i=0;i<2;i++){const g=new THREE.Group();const b=mesh(new THREE.SphereGeometry(0.45,14,10),'#ffd23f',0,0,0,g);b.scale.set(1,0.55,1.4);mesh(new THREE.SphereGeometry(0.22,12,10),'#ffd23f',0,0.35,0.45,g);mesh(new THREE.ConeGeometry(0.08,0.18,8),'#ff8a2a',0,0.33,0.68,g).rotation.x=Math.PI/2;scene.add(g);boats.push(g);}
  for(let i=0;i<9;i++){const f=mesh(new THREE.SphereGeometry(0.1,8,6),pick(['#ff8a5b','#ffd23f','#ff8fd0']),rnd(13.5,17.5),0.47,rnd(4,6));f.scale.set(1.5,0.4,1);}
- block(13,18,3.5,6.5);boxM(0.9,0.15,1.2,'#b08968',12.6,0.08,5);postSign(['낚시·오리배','3세 이상'],18.5,6.75,-Math.PI/2);}
+ block(13,18,3.5,6.5);boxM(0.9,0.15,1.2,'#b08968',12.6,0.08,5);postSign(['낚시·오리배','온 가족 OK'],18.5,6.75,-Math.PI/2);}
 const boatPos=(i,t)=>{const a=t*0.45+i*Math.PI;return {x:15.5+Math.cos(a)*1.55,z:5+Math.sin(a)*0.8,yaw:Math.atan2(-Math.sin(a)*1.55,Math.cos(a)*0.8)};};
 // 바다 벽화(제미나이) 화면
 {boxM(0.25,3.6,6.0,'#2b2a33',21.45,1.8,4.6);mural('img/mural-ocean.jpg',21.32,1.95,4.6,-Math.PI/2,5.6,3.12,'#2b2a33');mural('img/mural-ocean.jpg',21.58,1.95,4.6,Math.PI/2,5.6,3.12,'#2b2a33');block(21.1,21.6,1.5,7.7);}
@@ -737,7 +737,7 @@ for(const d of DINOS){const g=new THREE.Group();g.position.set(d.x,0,d.z);scene.
   const tl2=mesh(new THREE.ConeGeometry(0.18,0.8,10),d.c,0,0.75,-0.85,r);tl2.rotation.x=-Math.PI/2+0.3;
   for(let i=0;i<4;i++)mesh(new THREE.ConeGeometry(0.08,0.2,6),'#ffffff',0,1.15-i*0.03,0.25-i*0.25,r);
   dinos.push({g,r,head:hd});block(d.x-0.5,d.x+0.5,d.z-1.0,d.z+1.0);}
-postSign(['쥬라기 놀이터','공룡 타기 · 1세 이상'],12.3,6.55,-Math.PI/2,{border:'#9ad1a8'});
+postSign(['쥬라기 놀이터','공룡 타기 · 온 가족 OK'],12.3,6.55,-Math.PI/2,{border:'#9ad1a8'});
 // 빔 바닥 놀이(물고기 밟기)
 const floorCv=document.createElement('canvas');floorCv.width=floorCv.height=256;const floorG=floorCv.getContext('2d');const floorTex=new THREE.CanvasTexture(floorCv);floorTex.colorSpace=THREE.SRGBColorSpace;
 {const f=new THREE.Mesh(new THREE.PlaneGeometry(FLOOR.x1-FLOOR.x0,FLOOR.z1-FLOOR.z0),new THREE.MeshBasicMaterial({map:floorTex}));f.rotation.x=-Math.PI/2;f.position.set((FLOOR.x0+FLOOR.x1)/2,0.008,(FLOOR.z0+FLOOR.z1)/2);scene.add(f);
@@ -745,7 +745,7 @@ const floorCv=document.createElement('canvas');floorCv.width=floorCv.height=256;
 // 모래놀이
 {boxM(SAND.x1-SAND.x0+0.2,0.18,3.8,'#e3b98a',(SAND.x0+SAND.x1)/2,0.09,(SAND.z0+SAND.z1)/2);const s=mesh(new THREE.PlaneGeometry(SAND.x1-SAND.x0-0.2,3.4),'#f6dfae',(SAND.x0+SAND.x1)/2,0.19,(SAND.z0+SAND.z1)/2);s.rotation.x=-Math.PI/2;s.castShadow=false;
  for(let i=0;i<5;i++)cyl(0.12,0.09,0.2,pick(['#ff5f6d','#3fa7ff','#ffd23f']),rnd(-0.4,2.8),0.29,rnd(4.8,7.6),scene,10);
- postSign(['모래놀이','1세 이상'],1.0,9.35,0,{border:'#e3b98a'});}
+ postSign(['모래놀이','온 가족 OK'],1.0,9.35,0,{border:'#e3b98a'});}
 // 키즈카페인 꼬마기차: 볼풀 둘레 공중 레일 + 계단 달린 기차역
 {const P=[],T=TR,r=T.r,step=0.35;const arc=(cx,cz,a0,a1)=>{for(let i=0;i<=8;i++){const a=a0+(a1-a0)*i/8;P.push(new THREE.Vector3(cx+Math.cos(a)*r,0,cz+Math.sin(a)*r));}};
  const line=(ax,az,bx,bz)=>{const L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.floor(L/step));for(let i=1;i<n;i++)P.push(new THREE.Vector3(ax+(bx-ax)*i/n,0,az+(bz-az)*i/n));};
@@ -765,7 +765,7 @@ const floorCv=document.createElement('canvas');floorCv.width=floorCv.height=256;
  sign(['꼬마기차 역','볼풀 한 바퀴 칙칙폭폭'],11.95,S.y+1.75,2.35,0,1.7,{border:'#ff5f6d'});
  for(let i=0;i<9;i++){const y=S.y-(i+1)*S.y/9,z=S.z1+0.1+i*0.2;boxM(0.7,0.08,0.22,i%2?'#ffd23f':'#ffffff',11.95,y+0.04,z);}
  for(const x of [11.58,12.32]){const h=mesh(new THREE.CylinderGeometry(0.025,0.025,2.6,6),'#ff5f6d',x,1.65,3.25);h.rotation.x=-0.87;}
- block(11.4,12.5,-0.75,4.15,9);postSign(['꼬마기차','2세 이상 · 어른도 같이'],12.75,4.55,0,{border:'#ff5f6d'});
+ block(11.4,12.5,-0.75,4.15,9);postSign(['꼬마기차','온 가족 같이 타요'],12.75,4.55,0,{border:'#ff5f6d'});
  // 기차(기관차 + 객차 3량)
  const mk=(k)=>{const g=new THREE.Group();scene.add(g);const add=(geo2,c,x,y,z)=>{const o=new THREE.Mesh(geo2,mat(c));o.position.set(x,y,z);o.castShadow=true;g.add(o);return o;};
    if(k===0){add(new THREE.BoxGeometry(0.5,0.34,0.7),'#ff5f6d',0,0.27,-0.05);add(new THREE.CylinderGeometry(0.17,0.17,0.42,14),'#ff5f6d',0,0.42,0.12).rotation.x=Math.PI/2;
@@ -903,7 +903,7 @@ sign(['뽑기','1번에 2코인'],16,2.35,9.7,Math.PI,2.0);
  for(const x of [-10.55,-2.25])for(const z of [11.45,14.5])cyl(0.08,0.08,2.75,x<-6?'#3fa7ff':'#ff5f6d',x,1.375,z);
  boxM(0.16,0.3,3.12,'#3fa7ff',-10.55,2.75,12.975);boxM(0.16,0.3,3.12,'#ff5f6d',-2.25,2.75,12.975);
  for(let k=0;k<3;k++)NJ.lights.push(mesh(new THREE.SphereGeometry(0.1,12,10),new THREE.MeshBasicMaterial({color:'#444'}),-10.45,2.75,12.6+k*0.37,scene,false));
- sign(['키즈 닌자 챌린지','2레인 시합 · 4세+ · 엄빠도 OK'],-10.9,3.5,12.975,0,2.6,{border:'#3fa7ff',size:62,h:200});
+ sign(['키즈 닌자 챌린지','2레인 시합 · 온 가족 OK'],-10.9,3.5,12.975,0,2.6,{border:'#3fa7ff',size:62,h:200});
  {const cv=document.createElement('canvas');cv.width=512;cv.height=256;NJ.cv=cv;NJ.tex=new THREE.CanvasTexture(cv);NJ.tex.colorSpace=THREE.SRGBColorSpace;
   for(const k of [0,1]){const p=new THREE.Mesh(new THREE.PlaneGeometry(2.3,1.15),new THREE.MeshBasicMaterial({map:NJ.tex}));p.position.set(-2.25,3.5,12.975);p.rotation.y=k*Math.PI;p.translateZ(0.12);scene.add(p);}}
  block(-10.5,-2.3,11.5,14.45);
@@ -933,7 +933,7 @@ solid(-21.6,-15,11.6,14.6,2.6,'#ffd9e6');mural('img/photozone.jpg',-18.3,1.4,11.
  const tube=(x0,x1,z0,z1)=>{const lx=x1-x0,lz=z1-z0,along=lx>lz;for(let k=0;k<2;k++){const t=mesh(new THREE.CapsuleGeometry(0.22,(along?lx:lz)-0.44,6,12),k?'#ffd23f':'#3fa7ff',(x0+x1)/2,0.35+k*0.42,(z0+z1)/2);t.rotation[along?'z':'x']=Math.PI/2;}block(x0,x1,z0,z1,1.25);};
  tube(B.x0-0.25,B.x0+0.05,B.z0,B.z1);tube(B.x0,B.x1,B.z0-0.25,B.z0+0.05);tube(B.x0,B.x1,B.z1-0.05,B.z1+0.25);tube(B.x1-0.05,B.x1+0.25,B.z0,0.55);tube(B.x1-0.05,B.x1+0.25,1.65,B.z1);
  for(const [x,z] of [[B.x0,B.z0],[B.x1,B.z0],[B.x0,B.z1],[B.x1,B.z1]]){cyl(0.36,0.4,2.2,'#ff8fb1',x,1.1,z);mesh(new THREE.ConeGeometry(0.45,0.7,12),'#5fd38d',x,2.55,z);mesh(new THREE.BoxGeometry(0.02,0.2,0.3),'#ffd23f',x,3.05,z+0.15);}
- postSign(['에어바운스 성','2세 이상 · 어른도 OK'],-5.3,-0.7,-Math.PI/2,{border:'#ff8fb1'});}
+ postSign(['에어바운스 성','온 가족 OK'],-5.3,-0.7,-Math.PI/2,{border:'#ff8fb1'});}
 // 소프트 볼링
 const pins=[];let bowlAnim=null;
 {const L=LANE,cx=(L.x0+L.x1)/2;const ln=mesh(new THREE.BoxGeometry(L.x1-L.x0,0.04,L.z1-L.z0),'#e8c493',cx,0.02,(L.z0+L.z1)/2);ln.castShadow=false;
@@ -1031,7 +1031,7 @@ function rivAt(u){const R0=RIV;let d=((u%1)+1)%1*R0.L,i=0;while(i<R0.cum.length-
   for(let k=0;k<12;k++){boxM(0.62,0.08,0.3,'#ffffff',46.25,0.21*k+0.2,-11.0-k*0.27);boxM(0.62,0.08,0.3,'#ffffff',45.6,2.5+0.21*k+0.2,-14.2+k*0.27);}
   boxM(1.3,0.1,0.5,'#ffffff',45.92,2.55,-14.3);
   {const roof=mesh(new THREE.ConeGeometry(2.7,1.2,4),'#3fa7ff',44.9,6.85,-12.7);roof.rotation.y=Math.PI/4;cyl(0.03,0.03,1.0,'#9a9aa6',44.9,7.9,-12.7);boxM(0.55,0.32,0.02,'#ff5f6d',45.18,8.2,-12.7);}
-  sign(['워터 슬라이드 타워','토네이도 5세+ · 래프트 3세+'],44.9,6.0,-10.66,0,2.2,{border:'#3fa7ff',size:60,h:200});
+  sign(['워터 슬라이드 타워','토네이도 · 래프트 · 온 가족 OK'],44.9,6.0,-10.66,0,2.2,{border:'#3fa7ff',size:60,h:200});
   block(T.x0,T.x1,T.z0,T.z1);}
  // ── 토네이도 슬라이드(밀폐 나선 튜브) ──
  {const C=TORC,Rr=1.25,a0=-Math.PI/2,a1=Math.PI/2+2*Math.PI,N=34,pts=[new THREE.Vector3(44.6,5.25,-11.2),new THREE.Vector3(44.6,5.15,-10.4)];
@@ -1041,13 +1041,13 @@ function rivAt(u){const R0=RIV;let d=((u%1)+1)%1*R0.L,i=0;while(i<R0.cum.length-
   for(const u of [0,1]){const a=TORN.getPointAt(u),b=TORN.getPointAt(u?0.99:0.01);const r=mesh(new THREE.TorusGeometry(0.53,0.07,8,20),'#ffd23f',a.x,a.y,a.z);r.lookAt(b);}
   cyl(0.18,0.18,5.4,'#ffffff',C.x,2.7,C.z);block(C.x-0.25,C.x+0.25,C.z-0.25,C.z+0.25);
   for(let k=0;k<7;k++){const q=TORN.getPointAt(0.1+k*0.12),dx=q.x-C.x,dz=q.z-C.z,d=Math.hypot(dx,dz);if(d<0.6)continue;const sp=boxM(d-0.4,0.08,0.08,'#ffffff',C.x+dx/2,q.y-0.3,C.z+dz/2);sp.rotation.y=-Math.atan2(dz,dx);}
-  block(43.3,45.95,-10.0,-7.4,1.3);postSign(['토네이도 슬라이드','5세 이상 · 빙글빙글 2바퀴'],46.75,-6.45,-Math.PI/2,{border:'#7c5cff'});}
+  block(43.3,45.95,-10.0,-7.4,1.3);postSign(['토네이도 슬라이드','온 가족 · 빙글빙글 2바퀴'],46.75,-6.45,-Math.PI/2,{border:'#7c5cff'});}
  // ── 패밀리 래프트 슬라이드(열린 물길) ──
  {RAFTC=new THREE.CatmullRomCurve3([[43.3,5.05,-13.2],[41.6,4.65,-13.95],[39.4,3.95,-14.05],[37.2,3.25,-13.6],[35.4,2.55,-12.6],[34.95,1.95,-11.0],[35.8,1.4,-9.7],[37.6,0.98,-9.25],[39.3,0.65,-10.0],[40.2,0.5,-11.0]].map(a=>new THREE.Vector3(...a)));
   const tr=new THREE.Mesh(troughGeo(RAFTC,180,0.6,Math.PI*1.2),new THREE.MeshStandardMaterial({map:stripeTex(['#ffd23f','#ff9f43'],1),side:THREE.DoubleSide,roughness:0.35}));tr.castShadow=true;scene.add(tr);
   const wv=new THREE.Mesh(troughGeo(RAFTC,180,0.5,Math.PI*0.55),new THREE.MeshBasicMaterial({color:'#bfeaff',transparent:true,opacity:0.55,side:THREE.DoubleSide,depthWrite:false}));scene.add(wv);
   for(let k=1;k<10;k++){const q=RAFTC.getPointAt(k/10);if(q.y<0.8)continue;cyl(0.07,0.07,q.y-0.55,'#ffffff',q.x,(q.y-0.55)/2,q.z);}
-  postSign(['패밀리 래프트','3세+ · 보호자와 둘이 같이'],46.75,-8.35,-Math.PI/2,{border:'#ff9f43'});}
+  postSign(['패밀리 래프트','둘이 같이 · 온 가족 OK'],46.75,-8.35,-Math.PI/2,{border:'#ff9f43'});}
  // ── 왕바가지 물놀이터(2층 구조물) ──
  {fl({x0:38.6,x1:46.8,z0:-5.8,z1:4.6},'#9fdcf3',0.004);
   plat(40.0,45.8,-4.2,-0.6,1.25);plat(41.6,44.4,-3.8,-1.6,2.6);
@@ -1079,7 +1079,7 @@ function rivAt(u){const R0=RIV;let d=((u%1)+1)%1*R0.L,i=0;while(i<R0.cum.length-
  {fl(PAD,'#b9e8f8',0.004);const jm=new THREE.MeshBasicMaterial({color:'#e3f7ff',transparent:true,opacity:0.6,depthWrite:false});
   for(const x of [34.7,36.0,37.3])for(const z of [-4.6,-2.4,-0.2,2.0,3.9]){const n=mesh(new THREE.CircleGeometry(0.13,14),'#9a9aa6',x,0.008,z);n.rotation.x=-Math.PI/2;const j=mesh(new THREE.CylinderGeometry(0.04,0.08,1,8,1,true),jm,x,0.5,z,scene,false);WPS.jets.push({m:j,x,z,ph:(x*1.7+z*0.9)});}
   const arch=mesh(new THREE.TorusGeometry(1.5,0.14,10,30,Math.PI),new THREE.MeshStandardMaterial({map:stripeTex(['#ff5f6d','#ff9f43','#ffd23f','#5fd38d','#3fa7ff','#c49bff'],1)}),36.0,0,-1.3);WPS.arch=arch;
-  postSign(['퐁퐁 바닥분수','1세 이상 · 첨벙첨벙'],33.6,-5.3,0,{border:'#5ec4f0'});}
+  postSign(['퐁퐁 바닥분수','온 가족 · 첨벙첨벙'],33.6,-5.3,0,{border:'#5ec4f0'});}
  // ── 둥둥 유수풀(튜브 타고 한 바퀴) ──
  {const O=RIVO,I=RIVI;const sh=rrShape(O.x0,O.x1,O.z0,O.z1,1.5);sh.holes.push(rrShape(I.x0,I.x1,I.z0,I.z1,0.6,new THREE.Path()));
   const bot=mesh(new THREE.ShapeGeometry(sh,12),'#7fd3f0',0,0.006,0);bot.rotation.x=-Math.PI/2;bot.castShadow=false;
@@ -1113,7 +1113,7 @@ function rivAt(u){const R0=RIV;let d=((u%1)+1)%1*R0.L,i=0;while(i<R0.cum.length-
   // 선착장
   boxM(1.5,0.1,2.2,'#c98f63',33.3,0.05,9.9);for(let k=0;k<4;k++)boxM(1.45,0.02,0.04,'#a0703f',33.3,0.11,9.0+k*0.6);
   for(let k=0;k<5;k++){const tb=mesh(new THREE.TorusGeometry(0.34,0.12,8,18),pick(['#ffd23f','#ff8fb1','#5ec4f0']),32.05,0.12+k*0.2,8.0);tb.rotation.x=Math.PI/2;}
-  postSign(['둥둥 유수풀','튜브 타고 한 바퀴 · 1세+'],32.2,11.7,-Math.PI/2,{border:'#5ec4f0'});
+  postSign(['둥둥 유수풀','튜브 타고 한 바퀴 · 온 가족'],32.2,11.7,-Math.PI/2,{border:'#5ec4f0'});
   // 강 중심선(둥근 사각형) — 서쪽 선착장에서 출발, 남→동→북→서
   const cx0=35.15,cx1=45.25,cz0=6.95,cz1=13.25,rc=1.2,pts=[];const arc=(cx,cz,a0,a1)=>{for(let k=0;k<=8;k++){const a=a0+(a1-a0)*k/8;pts.push({x:cx+Math.cos(a)*rc,z:cz+Math.sin(a)*rc});}};
   pts.push({x:cx0,z:9.9});arc(cx0+rc,cz1-rc,Math.PI,Math.PI/2);arc(cx1-rc,cz1-rc,Math.PI/2,0);arc(cx1-rc,cz0+rc,0,-Math.PI/2);arc(cx0+rc,cz0+rc,-Math.PI/2,-Math.PI);pts.push({x:cx0,z:9.9});
@@ -1236,7 +1236,7 @@ function makeCup(){const g=new THREE.Group();
  cyl(0.19,0.15,0.3,'#ffd23f',16.65,0.15,0.95);for(let k=0;k<3;k++)boxM(0.13,0.07,0.1,'#fff06a',16.6+k*0.05,0.33+k*0.02,0.92+k*0.04);block(16.42,16.88,0.72,1.18,0.4);
  cyl(0.2,0.22,0.62,'#3fa7ff',19.85,0.31,-3.05);const hr2=mesh(new THREE.TorusGeometry(0.15,0.035,8,20),'#1f7fd6',19.85,0.42,-2.81);block(19.6,20.0,-3.3,-2.8,0.7);
  for(const z of [1.95,2.75]){cyl(0.025,0.025,1.0,'#9a9aa6',16.7,0.5,z);}boxM(0.04,0.04,0.85,'#9a9aa6',16.7,1.0,2.35);for(let k=0;k<3;k++)boxM(0.03,0.42,0.22,['#ffb3cf','#ffffff','#9ad1ff'][k],16.72,0.78,2.08+k*0.27);block(16.55,16.85,1.85,2.85,1.0);
- postSign(['꼬마 손세차장','2세 이상 · 아이랑 같이 · 다 닦으면 코인 1개'],16.45,-3.65,0,{border:'#3fa7ff'});
+ postSign(['꼬마 손세차장','온 가족 같이 · 다 닦으면 코인 1개'],16.45,-3.65,0,{border:'#3fa7ff'});
  // 세차할 차(앞이 +z)
  const car=new THREE.Group();scene.add(car);W.car=car;W.bodyM=new THREE.MeshStandardMaterial({color:WCOL[0],roughness:0.35,metalness:0.05});W.mudM=new THREE.MeshStandardMaterial({color:'#6b4a2b',transparent:true,opacity:1,roughness:1,depthWrite:false});
  const A=(g2,m2,x,y,z)=>{const o=new THREE.Mesh(g2,m2);o.position.set(x,y,z);o.castShadow=true;car.add(o);return o;};
@@ -2216,7 +2216,7 @@ function wpTick(dt,t){const W=WPS;
 let earnT=-99;
 function earn(m,why){me.coins++;game.stats.earned++;updateHUD();if(game.t-earnT>6){earnT=game.t;toast(`${J(m.name,'이','가')} ${why} 코인 1개를 벌었어요`);}}
 function freeSlot(r){return r.users.findIndex(u=>!u);}
-const ageOK=(r,a)=>a>=r.minAge&&a<=r.maxAge;
+const ageOK=()=>true,ageFit=(r,a)=>a>=r.minAge&&a<=r.maxAge;
 function reserveRide(m,id){const r=RIDES[id];if(!r||!ageOK(r,m.age))return false;const i=r.helperSlot!=null&&m.kid?r.users.findIndex((u,j)=>!u&&j!==r.helperSlot):freeSlot(r);if(i<0)return false;r.users[i]=m;m.resRide={r,i};return true;}
 function releaseRide(m){if(m.resRide){const {r,i}=m.resRide;if(r.users[i]===m)r.users[i]=null;if(r.end)r.end(m,i);m.resRide=null;}if(m.state==='ride'){m.state='free';m.pos.y=0;}}
 function startRide(m){const {r,i}=m.resRide;m.state='ride';m.rideT=0;m.path=[];m.onArrive=null;m.watchMe=null;if(r.start)r.start(m,i);if(m.fam.mine)game.stats.rides++;}
@@ -2256,7 +2256,7 @@ function chooseAct(m){
   releaseRide(m);const a=m.age;
   const W=[['pit',0.34],['baby',a<=2?0.4:0.01],['roam',0.08],['visit',m.fam.mine?0.05:0.02]];
   const RW={zipLong:0.05,bounce:a<=7?0.14:0.07,bowling:0.07,slide:0.12,spiral:a>=3?0.11:0,tramp:0.13,jungle:0.12,wave:0.1,swing:0.07,cannon:0.08,tunnel:a<=7?0.08:0.03,floor:0.12,rock:a<=4?0.12:0,jumper:0.3,climb:0.07,zip:0.07,kart:0.12,boat:0.06,fish:0.07,dino:a<=3?0.1:0.05,sand:a<=4?0.08:0.03,mart:0.06,hosp:0.06,cook:0.07,fire:0.06,home:0.05,ninja:a>=4?0.1:0,train:0.09,wash:a>=2?0.08:0,pool:a<=4?0.14:0.08,wpark:a>=2&&a<=12?(a<=4?0.05:0.1):0,spa:0.5};
-  for(const [id,w] of Object.entries(RW)){const r=RIDES[id];if(ageOK(r,a)&&freeSlot(r)>=0)W.push([id,w]);}
+  for(const [id,w] of Object.entries(RW)){const r=RIDES[id];if(ageFit(r,a)&&freeSlot(r)>=0)W.push([id,w]);}
   if(a<=1){const keep=W.filter(x=>['baby','dino','sand','spa','rock','jumper','floor'].includes(x[0]));W.length=0;W.push(...keep);if(!W.length)W.push(['baby',1]);}
   let act=weighted(W)||'pit';
   if(RIDES[act]&&RIDES[act].water){const e=findEscort(m.fam);if(e)escort(e);else{if(m.fam.mine&&Math.random()<0.6&&game.started){startWant(m,true);return;}act='pit';}}
@@ -2370,7 +2370,7 @@ function adultAI(m,dt){
   if(m.coffee==null&&!m.carrying&&!m.swim&&(game.started||!f.mine)&&Math.random()<(f.mine?0.1:0.16)){goTo(m,{x:COFFEE_SPOT.x+rnd(-0.1,0.25),z:COFFEE_SPOT.z+rnd(-0.45,0.45)},mm=>startPour(mm));m.idleT=2;return;}
   let pref=m.pref;if(!pref||(f.mine&&Math.random()<0.5)||Math.random()<0.25)pref=m.role==='mom'?weighted([['cafe',0.4],['watch',0.28],['lie',0.07],['sofa',0.12],['play',0.13]]):m.role==='grandma'?weighted([['cafe',0.5],['watch',0.4],['lie',0.1]]):m.role==='grandpa'?pick(['massage','phone','watch','sofa']):weighted([['lie',0.15],['phone',0.17],['watch',0.2],['cafe',0.08],['play',0.22],['arcade',0.12],['pc',0.14]]);
   if(game.started&&!m.carrying&&Math.random()<(pref==='play'?0.5:pref==='watch'?0.18:0.08)){const ks=kidsOf(f).filter(k=>k.state==='free'&&!k.controlled&&!k.carriedBy&&!k.resRide&&k.age>=2&&k.age<=10);const k=ks.length?pick(ks):null;
-    if(k){const ids=[...Object.keys(ROLEPLAY),...KIDPLAY].filter(id=>RIDES[id]&&RIDES[id].adult&&ageOK(RIDES[id],k.age)&&rpFree(id));if(ids.length){const id=pick(ids);if(playTogether(m,k,id,true)){m.idleT=3;if(Math.random()<0.5)say(m,ROLEPLAY[id]?pick(['같이 소꿉놀이 할까?','엄마 아빠랑 역할놀이 하자~','오늘은 손님 해 줄게!']):pick([`${RIDES[id].name} 같이 할까?`,'아빠도 같이 놀래~','같이 가자!']),2);return;}}}}
+    if(k){const ids=[...Object.keys(ROLEPLAY),...KIDPLAY].filter(id=>RIDES[id]&&RIDES[id].adult&&ageFit(RIDES[id],k.age)&&rpFree(id));if(ids.length){const id=pick(ids);if(playTogether(m,k,id,true)){m.idleT=3;if(Math.random()<0.5)say(m,ROLEPLAY[id]?pick(['같이 소꿉놀이 할까?','엄마 아빠랑 역할놀이 하자~','오늘은 손님 해 줄게!']):pick([`${RIDES[id].name} 같이 할까?`,'아빠도 같이 놀래~','같이 가자!']),2);return;}}}}
   if(pref==='play'&&game.started){const ids=['climb','zip','zipLong','bounce','bowling','kart'].filter(id=>{const r=RIDES[id];return r&&r.adult&&freeSlot(r)>=0;});const id=ids.length?pick(ids):null;
     if(id&&reserveRide(m,id)){const e=RIDES[id].entry(m.resRide.i);goTo(m,e,mm=>{if(mm.resRide&&mm.state!=='ride')startRide(mm);});m.idleT=3;if(Math.random()<0.5)say(m,pick(['아빠도 한번 해 볼까?','나도 놀아야지!','오랜만에 몸 좀 써 볼까']),2);return;}pref='watch';}
   if(pref==='watch'){const s=watchSpotFor(m);if(s){m.aiWatch={t:rnd(18,35)};goTo(m,{x:s.x+rnd(-0.6,0.6),z:s.z+rnd(-0.3,0.3)});return;}pref='cafe';}
@@ -2539,36 +2539,34 @@ function candidates(m){
   if(game.pager&&game.pager.state==='ready'&&!m.kid&&dist(m.pos,PICKUP)<1.9)list.push({p:8.5,l:`음식 받기 (진동벨 ${game.pager.no}번)`,f:()=>pickUpFood(m)});
   if(game.pager&&game.pager.state==='tray'&&m.tray){const s2=seats.filter(q=>q.type==='cafe'&&!q.occ).sort((a,b)=>dist(a,m.pos)-dist(b,m.pos))[0];if(s2&&dist(s2,m.pos)<2.2)list.push({p:8.4,l:'여기 앉아서 먹기',f:()=>{playerSit(m,s2);}});}
   if(!m.pos.y||m.pos.y<0.3){for(const [i,C] of CLAWS.entries())if(dist(m.pos,{x:C.x,z:C.z+0.85})<0.95&&!game.claw)list.push({p:6.4,l:'인형뽑기 하기 (2코인)',f:()=>startClaw(m,i)});
-    if(dist(m.pos,{x:MOLEM.x,z:MOLEM.z+0.85})<0.95&&(!m.kid||m.age>=3))list.push({p:6.4,l:'두더지 잡기 (1코인)',f:()=>startMole(m)});
+    if(dist(m.pos,{x:MOLEM.x,z:MOLEM.z+0.85})<0.95)list.push({p:6.4,l:'두더지 잡기 (1코인)',f:()=>startMole(m)});
     if(!m.kid&&!m.seat){const near=pcSeats.filter(q=>dist(q,m.pos)<1.7).sort((a,b)=>dist(a,m.pos)-dist(b,m.pos));const ps=near.find(q=>!q.occ);
       if(ps)list.push({p:7.6,l:'PC방 의자에 앉기',f:()=>{if(m.carrying)drop(m);playerSit(m,ps);say(m,pick(['오랜만에 PC방이다~','한 판만 하고 갈게','의자 푹신하네']),2);setTimeout(()=>{if(m.seat===ps)openPC(ps);},450);}});
       else if(near.length)list.push({p:3,l:'PC 자리가 다 찼어요',f:()=>toast('다른 부모님들이 하는 중이에요 · 조금 뒤에 자리가 나요',true)});}
-    for(const S2 of [HOOPSEAT,RETROSEAT]){if(dist(m.pos,S2)>1.0||(m.kid&&m.age<5))continue;if(S2.occ&&S2.occ!==m){list.push({p:3,l:'다른 아빠가 하는 중이에요',f:()=>toast('조금 기다리면 자리가 나요',true)});continue;}
+    for(const S2 of [HOOPSEAT,RETROSEAT]){if(dist(m.pos,S2)>1.0)continue;if(S2.occ&&S2.occ!==m){list.push({p:3,l:'다른 아빠가 하는 중이에요',f:()=>toast('조금 기다리면 자리가 나요',true)});continue;}
       list.push(S2.game==='hoop'?{p:6.5,l:'농구 게임 키즈카페인 덩크 (1코인)',f:()=>startHoop(m)}:{p:6.5,l:'벽돌깨기 오락기 (1코인)',f:()=>startBrick(m)});}}
-  if(!m.kid&&game.started&&!m.carrying&&inRect(m.pos,TOWNZ)){const ks=kidsOf(me).filter(k=>!k.controlled&&!k.carriedBy&&['free','hold','playwith'].includes(k.state)&&dist(k.pos,m.pos)<5&&k.age>=2).sort((a,b)=>dist(a.pos,m.pos)-dist(b.pos,m.pos));
+  if(!m.kid&&game.started&&inRect(m.pos,TOWNZ)){const ks=kidsOf(me).filter(k=>!k.controlled&&(k.carriedBy===m||(!k.carriedBy&&['free','hold','playwith'].includes(k.state)))&&dist(k.pos,m.pos)<5).sort((a,b)=>(b.carriedBy===m)-(a.carriedBy===m)||dist(a.pos,m.pos)-dist(b.pos,m.pos));
     const k=ks[0];if(k){Object.keys(ROLEPLAY).filter(id=>!ROLEPLAY[id].nt&&ageOK(RIDES[id],k.age)&&rpFree(id)).map(id=>({id,d:dist(m.pos,RIDES[id].entry(Math.max(0,ROLEPLAY[id].ps)))})).sort((a,b)=>a.d-b.d).slice(0,2)
       .forEach((o,j)=>{const R=ROLEPLAY[o.id];list.push({p:6.75-j*0.05,l:`${J(k.name,'이랑','랑')} ${R.n} (${callName(m)}는 ${R.role})`,f:()=>playTogether(m,k,o.id)});});}}
-  if(game.started&&!m.carrying)rideActions(list,m);
+  if(game.started)rideActions(list,m);
   if(game.started&&!m.carrying){const near=kidsOf(me).some(k=>dist(k.pos,m.pos)<9&&!k.carriedBy&&(k.state==='free'||k.state==='ride'));
     if(m.watching){list.push({p:2.6,l:'사진 찍기',f:()=>photo(m)},{p:2.5,l:'그만 보기',f:()=>{m.watching=false;}});}
     else if(near)list.push({p:2.4,l:'아이들 노는 거 지켜보기',f:()=>{m.watching=true;game.stats.watch++;say(m,pick(CHEER),1.8);}});}
   return list;}
 const PHYS=new Set(['slide','tramp','jungle','wave','floor','tube','cannon','swing','climb','zip','zipLong','bounce','bowling']);
-function rideActions(list,m){if(m.pos.y>0.3)return;for(const r of Object.values(RIDES)){const phys=PHYS.has(r.id);if((phys&&m.kid)||(r.avail&&!r.avail()))continue;if(m.kid?!ageOK(r,m.age):!r.adult)continue;if(r.wp&&!m.swim)continue;
+function rideActions(list,m){if(m.pos.y>0.3)return;for(const r of Object.values(RIDES)){const phys=PHYS.has(r.id);if((phys&&m.kid)||(r.avail&&!r.avail()))continue;if(r.wp&&!m.swim)continue;
   for(let i=0;i<r.cap;i++){if(i===r.helperSlot)continue;const e=r.center?r.center():r.entry(i),ed=dist(m.pos,e);if(ed>=(r.near||1.4)||r.users[i])continue;const verb=r.verb||(r.water?'하기':'타기');
-    if(!phys)list.push({p:6-ed*0.2,l:`${r.name} ${verb}`,f:()=>{if(r.users[i])return;r.users[i]=m;m.resRide={r,i};startRide(m);}});
-    if(!m.kid){const k=kidsOf(me).find(k=>!k.controlled&&!k.carriedBy&&['free','hold'].includes(k.state)&&dist(k.pos,m.pos)<4.5&&ageOK(r,k.age)&&(!r.wp||k.swim));const j=r.users.findIndex((u,jj)=>!u&&jj!==i);
+    if(!phys)list.push({p:6-ed*0.2,l:`${r.name} ${verb}`,f:()=>{if(r.users[i])return;if(m.carrying)drop(m);if(m.seat)standUp(m);r.users[i]=m;m.resRide={r,i};startRide(m);}});
+    if(!m.kid){const k=kidsOf(me).filter(k=>!k.controlled&&(k.carriedBy===m||(!k.carriedBy&&['free','hold'].includes(k.state)))&&dist(k.pos,m.pos)<4.5&&(!r.wp||k.swim)).sort((x,y)=>(y.carriedBy===m)-(x.carriedBy===m))[0];const j=r.users.findIndex((u,jj)=>!u&&jj!==i);
       if(k&&j>=0&&rpFree(r.id))list.push({p:6.3-ed*0.2,l:`${J(k.name,'이랑','랑')} ${r.name} 같이 ${verb}`,f:()=>playTogether(m,k,r.id)});}
     break;}}}
 function gymActions(list,m){const onD=(r,y)=>inRect(m.pos,r)&&Math.abs(m.pos.y-y)<0.3;
   if(m.pos.y>2.4&&inRect(m.pos,{x0:20.4,x1:21.6,z0:-12.6,z1:-11.4})){const go=id=>()=>{const r=RIDES[id];if(r.users[0])return;r.users[0]=m;m.resRide={r,i:0};startRide(m);};
-    if(!RIDES.zip.users[0]&&(!m.kid||m.age>=5))list.push({p:7.2,l:'짚라인 타기 (짧은 코스)',f:go('zip')});if(!RIDES.zipLong.users[0]&&(!m.kid||m.age>=6))list.push({p:7.1,l:'롱 짚라인 타기',f:go('zipLong')});
-    if(m.kid&&m.age<5)list.push({p:7,l:'짚라인은 5세부터예요',f:()=>toast('짚라인은 5세부터 탈 수 있어요',true)});}
+    if(!RIDES.zip.users[0])list.push({p:7.2,l:'짚라인 타기 (짧은 코스)',f:go('zip')});if(!RIDES.zipLong.users[0])list.push({p:7.1,l:'롱 짚라인 타기',f:go('zipLong')});}
   if(m.pos.y<0.2&&dist(m.pos,THROW)<1.0)list.push({p:6.9,l:bowlAnim?'볼링 핀 정리 중…':'볼링 공 굴리기',f:()=>{if(!bowlAnim){m.yaw=Math.PI;m.shootT=0.6;bowl(m);}}});
   if(m.pos.y<0.2&&dist(m.pos,PHOTO)<1.8&&!game.photo)list.push({p:6.9,l:'가족 사진 찍기',f:()=>familyPhoto(m)});
-  if(m.pos.y<0.2&&dist(m.pos,{x:20.95,z:-10.6})<1.3&&m.kid&&m.age<5)list.push({p:6,l:'짚라인은 5세부터예요',f:()=>toast('짚라인은 5세부터 탈 수 있어요. 클라이밍 노랑 코스는 해 볼 수 있어요',true)});
-  if(onD(D3,2.1)&&dist(m.pos,TUBE_IN)<1.1&&!RIDES.tube.users[0]&&(!m.kid||m.age>=2))list.push({p:7,l:'튜브 슬라이드 타기',f:()=>{const r=RIDES.tube;if(r.users[0])return;r.users[0]=m;m.resRide={r,i:0};startRide(m);}});
-  if(onD(D1,1.0)&&dist(m.pos,SWING.from)<1.1&&!RIDES.swing.users[0]&&(!m.kid||m.age>=4))list.push({p:7,l:'타잔 줄 타기',f:()=>{const r=RIDES.swing;if(r.users[0])return;r.users[0]=m;m.resRide={r,i:0};startRide(m);}});
+  if(onD(D3,2.1)&&dist(m.pos,TUBE_IN)<1.1&&!RIDES.tube.users[0])list.push({p:7,l:'튜브 슬라이드 타기',f:()=>{const r=RIDES.tube;if(r.users[0])return;r.users[0]=m;m.resRide={r,i:0};startRide(m);}});
+  if(onD(D1,1.0)&&dist(m.pos,SWING.from)<1.1&&!RIDES.swing.users[0])list.push({p:7,l:'타잔 줄 타기',f:()=>{const r=RIDES.swing;if(r.users[0])return;r.users[0]=m;m.resRide={r,i:0};startRide(m);}});
   if(onD(D2,1.0))CANNONS.forEach((c,i)=>{if(dist(m.pos,c)<1.0)list.push({p:7-i*0.01,l:'공 대포 쏘기',f:()=>{if(game.t-(m.fireT??-9)<0.5)return;m.fireT=game.t;m.yaw=0;m.shootT=0.5;fireCannon(i,m);}});});
   if(m.pos.y<0.2&&dist(m.pos,GYM_START)<1.4&&!game.chal)list.push({p:6.8,l:'정글짐 챌린지 시작',f:()=>startChal(m)});
   if(game.chal&&game.chal.m===m&&!game.chal.done)list.push({p:0.5,l:'챌린지 그만두기',f:()=>{game.chal=null;$('#chal').classList.add('hidden');}});
@@ -2576,7 +2574,7 @@ function gymActions(list,m){const onD=(r,y)=>inRect(m.pos,r)&&Math.abs(m.pos.y-y
     if(dist(m.pos,BLOCKS)<1.5)list.push({p:6.5,l:'소프트 블록 쌓기',f:()=>stackBlocks(m)});
     if(dist(m.pos,BUBBLER)<1.6)list.push({p:6.5,l:'비눗방울 불기',f:()=>blowBubbles(m)});
   }}
-function startChal(m){const k=kidsOf(me).find(k=>k!==m&&!k.controlled&&!k.carriedBy&&['free','hold'].includes(k.state)&&k.age>=3&&dist(k.pos,m.pos)<6);
+function startChal(m){const k=kidsOf(me).find(k=>k!==m&&!k.controlled&&!k.carriedBy&&['free','hold'].includes(k.state)&&dist(k.pos,m.pos)<6);
   game.chal={m,t0:game.t,top:false,racer:null,kidT:null,done:0};
   if(k){releaseRide(k);k.holdTo=null;k.state='free';if(reserveRide(k,'jungle')){k.path=[];k.pos.set(GYM_START.x+0.6,0,GYM_START.z+0.3);startRide(k);game.chal.racer=k;say(k,(m.kid?m.name:callName(m))+' 나랑 시합해!',2);}}
   say(m,'준비~ 출발!',1.6);toast('정글짐 챌린지! 사다리 → 출렁다리 → 그물 → 빨간 지붕 꼭대기 → 미끄럼틀로 내려오면 끝',true);$('#chal').classList.remove('hidden');}
@@ -2635,7 +2633,7 @@ function careTick(dt){const c=game.care;if(!c)return;c.t+=dt;const a=c.a,k0=c.ki
     if(c.back[i]==='hold'||['swimOn','shower','towel','swimOff'].includes(c.kind)){k.state='hold';k.holdTo=a;k.holdSide=i%2?1:-1;}else{k.state='free';k.actT=0.5;}if(k.needKind&&k.state==='free'){k.state='need';k.wantTo=a;}});
   a.pos.y=0;game.care=null;refreshActs(true);}
 function careActions(list,m){if(game.care||m.pos.y>0.3)return;
-  if(m.kid){if(!game.started||m.carriedBy)return;if(inRect(m.pos,CHROOM)&&m.age>=3){if(!m.swim)list.push({p:7,l:'수영복 갈아입기',f:()=>startCare('swimOn',m,[],{self:true})});else if(!m.wet)list.push({p:7,l:'옷 갈아입기',f:()=>startCare('swimOff',m,[])});}
+  if(m.kid){if(!game.started||m.carriedBy)return;if(inRect(m.pos,CHROOM)){if(!m.swim)list.push({p:7,l:m.age<=1?'방수기저귀 입기':'수영복 갈아입기',f:()=>startCare('swimOn',m,[],{self:true})});else if(!m.wet)list.push({p:7,l:'옷 갈아입기',f:()=>startCare('swimOff',m,[])});}
     if(inRect(m.pos,SHROOM)&&m.swim){list.push({p:7.1,l:'샤워하기',f:()=>startCare('shower',m,[])});if(m.wet&&dist(m.pos,TOWEL)<1.6)list.push({p:7.3,l:'타월로 닦기',f:()=>startCare('towel',m,[])});}return;}const ks=nearKids(m,3.4);const held=heldKids(m);
   const pr=k=>k.needKind?1:0,sortK=a=>a.sort((x,y)=>pr(y)-pr(x));
   const ra=[],room=[NURSE,TOILET,CHROOM,SHROOM].find(R=>inRect(m.pos,R));
@@ -2814,9 +2812,9 @@ function updatePlayer(m,dt){
   if(m.fly){m.pos.x+=m.fly.vx*dt;m.pos.z+=m.fly.vz*dt;m.fly.t-=dt;if(m.fly.t<=0)m.fly=null;}
   resolve(m.pos,rad(m));
   const cz=climbAt(m.pos);
-  if(cz&&mag>0.05&&Math.abs(m.pos.y-cz.y0)<0.2){const tx=cz.exit.x-m.pos.x,tz=cz.exit.z-m.pos.z,tl=Math.hypot(tx,tz)||1;const fd=cz.face?(md.x*cz.face.x+md.z*cz.face.z):(md.x*tx+md.z*tz)/tl;if(fd>0.3){if(cz.lane&&m.kid&&m.age<5){if(game.t-(m.cwT||-9)>3){m.cwT=game.t;toast('클라이밍은 5세부터예요',true);}}else{m.climb=cz;m.vy=0;m.lower=false;m.climbT0=game.t;m.yaw=cz.face?Math.atan2(cz.face.x,cz.face.z):Math.atan2(tx,tz);m.crawl=false;m.pose='climb';if(cz.lane)say(m,cz.lane.n+' 코스 도전!',1.4);return;}}}
-  if(m.pos.y>2.0&&m.pos.x>-2.3&&inRect(m.pos,D3,0.3)&&m.pos.z>-13.95&&m.pos.z<-12.85&&!RIDES.tube.users[0]&&(!m.kid||m.age>=2)){const r=RIDES.tube;r.users[0]=m;m.resRide={r,i:0};startRide(m);return;}
-  if(m.pos.y>3.3&&m.pos.x>6.45&&m.pos.x<7.0&&m.pos.z<-7.15&&m.pos.z>-7.85&&!RIDES.spiral.users[0]&&(!m.kid||m.age>=3)){const r=RIDES.spiral;r.users[0]=m;m.resRide={r,i:0};startRide(m);return;}
+  if(cz&&mag>0.05&&Math.abs(m.pos.y-cz.y0)<0.2){const tx=cz.exit.x-m.pos.x,tz=cz.exit.z-m.pos.z,tl=Math.hypot(tx,tz)||1;const fd=cz.face?(md.x*cz.face.x+md.z*cz.face.z):(md.x*tx+md.z*tz)/tl;if(fd>0.3){{m.climb=cz;m.vy=0;m.lower=false;m.climbT0=game.t;m.yaw=cz.face?Math.atan2(cz.face.x,cz.face.z):Math.atan2(tx,tz);m.crawl=false;m.pose='climb';if(cz.lane)say(m,cz.lane.n+' 코스 도전!',1.4);return;}}}
+  if(m.pos.y>2.0&&m.pos.x>-2.3&&inRect(m.pos,D3,0.3)&&m.pos.z>-13.95&&m.pos.z<-12.85&&!RIDES.tube.users[0]){const r=RIDES.tube;r.users[0]=m;m.resRide={r,i:0};startRide(m);return;}
+  if(m.pos.y>3.3&&m.pos.x>6.45&&m.pos.x<7.0&&m.pos.z<-7.15&&m.pos.z>-7.85&&!RIDES.spiral.users[0]){const r=RIDES.spiral;r.users[0]=m;m.resRide={r,i:0};startRide(m);return;}
   const rp=rampAt(m.pos,m.pos.y);if(rp&&m.vy<=0.5&&!m.fly){m.ramp=rp;m.slide=0;m.pos.y=rp.h;m.crawl=false;return;}
   const g=platY(m.pos,m.pos.y),inB=g===0&&inRect(m.pos,BOUNCE),onTramp=g===0&&(inRect(m.pos,TRAMP)||inB);
   m.vy-=18*dt;m.pos.y+=m.vy*dt;
