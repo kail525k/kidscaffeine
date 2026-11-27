@@ -3463,7 +3463,11 @@ function sbRebuild(B){const L=B.items.filter(it=>!it.out);if(B.mesh){scene.remov
 /* 입장 전(안내 화면)에 셰이더 미리 만들고 그림(텍스처) 미리 올려 두기 → 들어가서 처음 보는 곳에서 멈칫하지 않게 */
 const introEl=document.getElementById('intro');function introOn(){return !!introEl&&!introEl.classList.contains('hidden');}
 const PW={st:0,q:null};
-function prewarmTick(){if(PW.st===2)return;if(!SB.built||(SB.queue&&SB.queue.length))return;
+// 준비가 덜 끝났는데 입장하기를 누르면: 걸어가면서 조금씩 하지 말고 그 순간 한 번에 끝내기
+function prepAll(){if(warpReady&&!SB.built)sbBuild();if(SB.queue)while(SB.queue.length)sbLive(SB.queue.shift());
+  for(const L of [all,staffs])for(const ch of L)if(ch.c&&ch.c.root&&ch.c.root.parent&&!ch.cb)cbScan(ch);
+  if(PW.st===0)prewarmTick();if(PW.q)while(PW.q.length){const tx=PW.q.shift();try{if(tx.image)renderer.initTexture(tx);}catch(e){}}}
+function prewarmTick(){const io=introOn();if(PW.io&&!io)prepAll();PW.io=io;if(PW.st===2)return;if(!SB.built||(SB.queue&&SB.queue.length))return;
   if(PW.st===0){PW.st=1;try{(renderer.compileAsync?renderer.compileAsync(scene,camera):Promise.resolve(renderer.compile(scene,camera))).catch(()=>{});}catch(e){}
     const T=new Set();scene.traverse(o=>{const ms=Array.isArray(o.material)?o.material:o.material?[o.material]:[];for(const m of ms)for(const k of ['map','emissiveMap','alphaMap','normalMap','roughnessMap','aoMap','bumpMap'])if(m[k]&&m[k].isTexture&&!m[k].isRenderTargetTexture)T.add(m[k]);});PW.q=[...T];return;}
   if(!PW.q.length){PW.st=2;return;}const t0=performance.now(),bud=introOn()?12:1;while(PW.q.length&&performance.now()-t0<bud){const tx=PW.q.shift();try{if(tx.image)renderer.initTexture(tx);}catch(e){}}}
@@ -3513,15 +3517,24 @@ function cbRebuild(g){CB.rb=(CB.rb||0)+1;cbFree(g);g.pend=false;const L=[];for(c
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setAttribute('cbx',new THREE.BufferAttribute(ex,4));
   geo.setIndex(new THREE.BufferAttribute(idx,1));geo.computeBoundingSphere();
   const mesh=new THREE.Mesh(geo,cbMat(g.side,g.flat,g.metal));mesh.matrixAutoUpdate=false;mesh.userData.__cbm=true;g.cast=cast;mesh.castShadow=cast&&!g.far;mesh.receiveShadow=recv;g.p.add(mesh);g.mesh=mesh;for(const it of L)cbHide(it);}
-function cbCount(root){let n=0;root.traverse(o=>{if(o.isMesh&&!o.userData.__cbm)n++;});return n;}
+const gbDyn=o=>{const w=o.userData.__w;return !!(w&&w.dyn);};
+function cbCount(root,gb){let n=0;root.traverse(o=>{if(o.isMesh&&!o.userData.__cbm&&(!gb||gbDyn(o)))n++;});return n;}
+/* 움직이는 놀이기구·자동차 같은 묶음(GB): 한 덩어리로 같이 움직이는 조각은 캐릭터처럼 하나로 합쳐 그리기.
+   한 번이라도 움직인(dyn) 조각만 — 가만히 있는 건 이미 정적 묶음(SB)이 맡음 */
+const GB={list:[],map:new Map(),f:0};
+function gbFind(){const chars=new Set();for(const L of [all,staffs,NET.list])for(const m of L)if(m.c&&m.c.root)chars.add(m.c.root);
+  for(const top of scene.children){if(chars.has(top)||top.userData.__sb||GB.map.has(top))continue;if(top.isMesh||top.isLine||top.isPoints||top.isSprite)continue;if(Math.abs(top.position.x)+Math.abs(top.position.z)<=0.01)continue;
+    const per=new Map();top.traverse(o=>{if(!o.isMesh||o.userData.__cbm||!gbDyn(o)||!cbOk(o))return;per.set(o.parent,(per.get(o.parent)||0)+1);});
+    let ok=false;for(const n of per.values())if(n>=2){ok=true;break;}if(!ok)continue;const H={c:{root:top},gb:true};GB.map.set(top,H);GB.list.push(H);}}
 function cbDrop(ch){const C=ch.cb;if(!C)return;for(const g of C.groups){cbFree(g);for(const it of g.items)cbShow(it);}ch.cb=null;CB.list.delete(ch);}
-function cbScan(ch){const root=ch.c.root;cbDrop(ch);const G=new Map();let n=0;
-  root.traverse(o=>{if(!o.isMesh||o.userData.__cbm)return;n++;if(!cbOk(o))return;const m=o.material,p=o.parent;const mt=Math.round(m.metalness*100)/100;
+function cbScan(ch){const root=ch.c.root,gb=!!ch.gb;cbDrop(ch);const G=new Map();let n=0;
+  root.traverse(o=>{if(!o.isMesh||o.userData.__cbm)return;if(gb&&!gbDyn(o))return;n++;if(!cbOk(o))return;const m=o.material,p=o.parent;const mt=Math.round(m.metalness*100)/100;
     const k=p.id+'|'+m.side+'|'+(m.flatShading?1:0)+'|'+mt;let g=G.get(k);if(!g)G.set(k,g={p,side:m.side,flat:m.flatShading?1:0,metal:mt,items:[],mesh:null,pend:false});
     g.items.push({o,p,m,g:o.geometry,gv:0,s:new Float64Array(10),ms:new Float64Array(9),vis:o.visible,mv:0,dyn:false,ch:0});});
   ch.cb={groups:[...G.values()].filter(g=>g.items.length>=2),n};for(const g of ch.cb.groups)cbRebuild(g);CB.list.add(ch);}
 function cbTick(){if(!CB.on)return;CB.f++;if(CB.f<3)return;const t0=performance.now();
-  for(let li=0;li<3;li++){const LS=li===0?all:li===1?staffs:NET.list;
+  if(SB.built&&(++GB.f===60||GB.f%300===0))gbFind();
+  for(let li=0;li<4;li++){const LS=li===0?all:li===1?staffs:li===2?NET.list:GB.list;
     for(let ci=0;ci<LS.length;ci++){const ch=LS[ci];if(!ch.c||!ch.c.root)continue;const root=ch.c.root;
       if(!root.parent){if(ch.cb)cbDrop(ch);continue;}
       if(!ch.cb){if(performance.now()-t0<(introOn()?30:1.5))cbScan(ch);continue;}
@@ -3533,7 +3546,8 @@ function cbTick(){if(!CB.on)return;CB.f++;if(CB.f<3)return;const t0=performance.
   // 옷·머리 바꿔서 조각 수가 달라졌으면 다시 묶기(한 프레임에 한 명씩 돌아가며 확인)
   const LL=all.length+staffs.length+NET.list.length;if(LL&&(CB.f&3)===0){const i=(CB.rr++)%LL,ch=i<all.length?all[i]:i<all.length+staffs.length?staffs[i-all.length]:NET.list[i-all.length-staffs.length];
     if(ch&&ch.cb&&ch.c.root.parent&&cbCount(ch.c.root)!==ch.cb.n)cbScan(ch);}
-  if((CB.f%120)===0)for(const ch of CB.list)if(!ch.c.root.parent||!(all.includes(ch)||staffs.includes(ch)||NET.list.includes(ch)))cbDrop(ch);}
+  if(GB.list.length&&(CB.f%30)===0){const H=GB.list[(CB.f/30|0)%GB.list.length];if(H.cb&&H.c.root.parent&&cbCount(H.c.root,true)!==H.cb.n)cbScan(H);}
+  if((CB.f%120)===0)for(const ch of CB.list)if(!ch.c.root.parent||!(ch.gb?GB.map.get(ch.c.root)===ch:(all.includes(ch)||staffs.includes(ch)||NET.list.includes(ch))))cbDrop(ch);}
 function sbOut(it){if(it.out)return;it.out=true;if(!it.live)return;it.live=false;it.o.layers.enable(0);it.o.userData.__sbi=null;
   const M=it.B.mesh;if(M&&it.ic){const ia=M.geometry.index;ia.array.fill(it.v0,it.i0,it.i0+it.ic);ia.addUpdateRange(it.i0,it.ic);ia.needsUpdate=true;}}
 // 투명+양면 재질은 three.js가 매 프레임 두 번 그리면서 셰이더를 다시 고름(메모리·시간 낭비) → 한 번에 그리게
@@ -3888,7 +3902,7 @@ function netBoot(){NET.id=newId();crowdBuild();KTPL=RD.cars.map(c=>{const g=c.g.
   setTimeout(()=>{if(NET.mode==='sb'&&window.claude&&typeof window.claude.use==='function'){NET.mode='claude';NET.delay=600;}netConnect();},700);}
 
 parkCart();parkStroller();buildGrid();buildOthers();buildMyFamily(START);netBoot();
-if(location.hash.startsWith('#debug'))window.__kc={PW,KU:{on:true},kuTick,CB,cbScan,cbDrop,FP,PR,SB,sbBuild,sbLive,NET,CROWD,crowdSync,lodTick,showFam,hideFam,onNetInfo,onNetFar,realFams,netTick,remoteSync,netConnect,netLeave,talkSay,openTalk,closeTalk,openNet,renderNet,npcBalance,fams,NPCDEFS,zoneOf,goToFam,encMine,myInfo,TRr:TR,THREE,scene,renderer,camera,obs,navGrid:()=>grid,cellOf,buildGrid,WARP,seats:typeof seats!=='undefined'?seats:null,game,all,me,staffs,release,shoesOff,openCheckin,quickCheckin,sanitizeAndGo,enterInside,goHome,step,seats,cam,RIDES,route,candidates:()=>candidates(game.ctrl),doAction,setControl,kidsOf,openFam,setTab,endGame,ck,renderCk,startChal,fireCannon,stackBlocks,blowBubbles,ACT,D1,D2,D3,TUBE_IN,GYM_START,CANNONS,bowl,familyPhoto,THROW,PHOTO,CLANES,BOUNCE,startCare,gatherKids,SHOP,TOY,DESKS,COOK_ST,SK,FIRE,giveBalloon,TR,SHOW,SHOWSEATS,TSTAIR,trainAt,MENU,placeOrder,renderMenu,openMenu,PICKUP,CLAWS,MOLEM,MOLE,startClaw,clawDrop,TABLES,HOOPSEAT:()=>HOOPSEAT,startHoop,hoopShoot,BR,startBrick,endBrick,brickTick,RD,roadAt,stopDrive,pcSeats,openPC,PCGAMES,WASH,WSLOT,washBurst,careActions,NURSE_IN,TOILET_IN,CH_IN,SH_IN,TOWEL,BOOTHS,startNeed,BB,SUPER,SPIR:()=>SPIR,giveCoffee,startPour,COFFEE_SPOT,route:route,burstBalls,splash,WPS,WPX,rivAt,TORN:()=>TORN,camBtn,NJ,roomOf,RAFTC:()=>RAFTC,inWP,inDeep,setSwim,playTogether,ROLEPLAY,pullFamilyIn,gearOn};
+if(location.hash.startsWith('#debug'))window.__kc={GB,gbFind,PW,KU:{on:true},kuTick,CB,cbScan,cbDrop,FP,PR,SB,sbBuild,sbLive,NET,CROWD,crowdSync,lodTick,showFam,hideFam,onNetInfo,onNetFar,realFams,netTick,remoteSync,netConnect,netLeave,talkSay,openTalk,closeTalk,openNet,renderNet,npcBalance,fams,NPCDEFS,zoneOf,goToFam,encMine,myInfo,TRr:TR,THREE,scene,renderer,camera,obs,navGrid:()=>grid,cellOf,buildGrid,WARP,seats:typeof seats!=='undefined'?seats:null,game,all,me,staffs,release,shoesOff,openCheckin,quickCheckin,sanitizeAndGo,enterInside,goHome,step,seats,cam,RIDES,route,candidates:()=>candidates(game.ctrl),doAction,setControl,kidsOf,openFam,setTab,endGame,ck,renderCk,startChal,fireCannon,stackBlocks,blowBubbles,ACT,D1,D2,D3,TUBE_IN,GYM_START,CANNONS,bowl,familyPhoto,THROW,PHOTO,CLANES,BOUNCE,startCare,gatherKids,SHOP,TOY,DESKS,COOK_ST,SK,FIRE,giveBalloon,TR,SHOW,SHOWSEATS,TSTAIR,trainAt,MENU,placeOrder,renderMenu,openMenu,PICKUP,CLAWS,MOLEM,MOLE,startClaw,clawDrop,TABLES,HOOPSEAT:()=>HOOPSEAT,startHoop,hoopShoot,BR,startBrick,endBrick,brickTick,RD,roadAt,stopDrive,pcSeats,openPC,PCGAMES,WASH,WSLOT,washBurst,careActions,NURSE_IN,TOILET_IN,CH_IN,SH_IN,TOWEL,BOOTHS,startNeed,BB,SUPER,SPIR:()=>SPIR,giveCoffee,startPour,COFFEE_SPOT,route:route,burstBalls,splash,WPS,WPX,rivAt,TORN:()=>TORN,camBtn,NJ,roomOf,RAFTC:()=>RAFTC,inWP,inDeep,setSwim,playTogether,ROLEPLAY,pullFamilyIn,gearOn};
 requestAnimationFrame(frame);
 }
 </script>
