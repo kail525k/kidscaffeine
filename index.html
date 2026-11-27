@@ -482,9 +482,12 @@ function climbZ(x0,x1,z0,z1,y0,y1,exit,o={}){const c={x0,x1,z0,z1,y0,y1,exit,...
 const wobY=(s,p)=>s.wob?-Math.abs(Math.sin(performance.now()/1000*6+p.x*2.2))*0.07:0;
 function platY(p,y){let g=0;for(const s of PLATS){if(!inRect(p,s))continue;const sy=s.y+wobY(s,p);if(sy<=y+0.42&&sy>g)g=sy;}return g;}
 function rampAt(p,y,only){for(const r of (only?[only]:RAMPS)){const dx=r.bx-r.ax,dz=r.bz-r.az,L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L,t=((p.x-r.ax)*ux+(p.z-r.az)*uz)/L;
-  const lx=r.ax+ux*L*clamp(t,0,1),lz=r.az+uz*L*clamp(t,0,1),h=r.ay+(r.by-r.ay)*clamp(t,0,1);
+  const tc=clamp(t,0,1),lx=r.ax+ux*L*tc,lz=r.az+uz*L*tc,h=r.ay+(r.by-r.ay)*tc+(r.lift||0)+(r.wave?r.wave*Math.sin(tc*Math.PI*4)*Math.sin(tc*Math.PI):0);
   if(!only){if(t<0||t>1||Math.hypot(p.x-lx,p.z-lz)>r.w/2)continue;if(y!==undefined&&(h>y+0.45||h<y-0.6))continue;}return {r,t,h,ux,uz,lx,lz};}return null;}
 const climbAt=p=>CLIMBS.find(c=>inRect(p,c));
+// 미끄럼틀 면이 몸 높이 안에 걸치는 자리(= 미끄럼틀 밑으로 파고든 상태)
+function rampUnder(p,y,rr,tall){for(const r of RAMPS){const dx=r.bx-r.ax,dz=r.bz-r.az,L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L,t=((p.x-r.ax)*ux+(p.z-r.az)*uz)/L;if(t<0||t>1)continue;
+  const lx=r.ax+ux*L*t,lz=r.az+uz*L*t;if(Math.hypot(p.x-lx,p.z-lz)>r.w/2+rr*0.5)continue;const R=rampAt({x:lx,z:lz},undefined,r);if(R.h>y+0.45&&R.h<y+tall)return R;}return null;}
 
 /* ---------- 매장 배치(1호점) ---------- */
 const BALLC=['#ff5f6d','#ffd23f','#3fa7ff','#5fd38d','#ff8fd0','#ffffff'];let SPIR=null;
@@ -632,7 +635,7 @@ let gateObs=block(7.8,10.4,11.75,12.15,1.0);sign('입장 게이트',10.3,1.45,11
     const geo2=new THREE.PlaneGeometry(0.8,L,1,40);geo2.rotateX(-Math.PI/2);const pa=geo2.attributes.position;for(let k=0;k<pa.count;k++){const z=pa.getZ(k),u=z/L+0.5;pa.setY(k,0.07*Math.sin(u*Math.PI*4)*Math.sin(u*Math.PI));}geo2.computeVertexNormals();
     mesh(geo2,mat(LC[i],{side:THREE.DoubleSide,roughness:0.35}),0,0.02,0,g);boxM(0.82,0.05,L,'#ffffff',0,-0.05,0,g);
     for(const sx of [-0.43,0.43])boxM(0.05,0.24,L,'#ffffff',sx,0.1,0,g);
-    ramp(x,2.1,-6.0,x,0.37,-2.4,0.8,{name:'레인보우 미끄럼틀',pit:1});});
+    ramp(x,2.1,-6.0,x,0.37,-2.4,0.8,{name:'레인보우 미끄럼틀',pit:1,lift:0.075,wave:0.07});});
   block(4.2,6.8,-6.0,-4.9,1.25);
   // 출발 신호등
   boxM(2.7,0.12,0.12,'#2b2a33',5.5,3.1,-6.08);for(let k=0;k<3;k++){const l=mesh(new THREE.SphereGeometry(0.09,12,10),new THREE.MeshBasicMaterial({color:'#444'}),5.3+k*0.2,3.1,-5.99,scene,false);SUPER.lights.push(l);}}
@@ -2905,7 +2908,7 @@ function updatePlayer(m,dt){
   // 미끄럼틀 위(내려가기 / 거꾸로 오르기)
   if(m.ramp){const r=m.ramp.r,R=rampAt(m.pos,undefined,r);
     const up=mag>0.05&&(md.x*-R.ux+md.z*-R.uz)>0.45;
-    if(up&&m.slide<1.2){m.slide=-(m.kid?0.9:0.65);if(Math.random()<dt*(m.kid?0.22:0.45)){m.slide=2.4;say(m,pick(['으앗 미끄러진다~','거꾸로 오르기 어렵다!']),1.4);}if(!m.kid)m.stamina=clamp(m.stamina-0.6*dt,0,100);else m.stamina=Math.max(0,m.stamina-0.5*drainMul(m.age)*dt);}
+    if(up&&m.slide<1.2){m.slide=-(m.kid?1.15:0.95);if(Math.random()<dt*(m.controlled?0.03:m.kid?0.12:0.25)){m.slide=2.4;say(m,pick(['으앗 미끄러진다~','거꾸로 오르기 어렵다!']),1.4);}if(!m.kid)m.stamina=clamp(m.stamina-0.6*dt,0,100);else m.stamina=Math.max(0,m.stamina-0.5*drainMul(m.age)*dt);}
     else m.slide=Math.min(r.max||6.5,Math.max(0.8,m.slide+7.5*dt));
     const lat=mag>0.05?(md.x*-R.uz+md.z*R.ux)*0.8:0;
     m.pos.x+=R.ux*m.slide*dt-R.uz*lat*dt;m.pos.z+=R.uz*m.slide*dt+R.ux*lat*dt;
@@ -2919,6 +2922,7 @@ function updatePlayer(m,dt){
   const wet=inPool(m.pos)||(inDeep(m.pos)&&m.pos.y<0.3),wz=inWater(m.pos);if(m.crawl&&!inRect(m.pos,BABY,0.3))m.crawl=false;
   let sp=m.speedBase*(run?1.55:1);if(!m.kid&&m.stamina<=0)sp*=0.55;if(m.carrying)sp*=0.8;if(wet)sp*=0.55;if(m.crawl)sp*=0.42;
   const cl=all.filter(k=>k.state==='cling'&&k.clingTo===m&&k.st.att).length;if(cl)sp*=0.7;
+  const px0=m.pos.x,pz0=m.pos.z;
   if(mag>0.05){const s=sp*mag,ox=m.pos.x,oz=m.pos.z;m.pos.x+=md.x*s*dt/KX(m.pos.x);m.pos.z+=md.z*s*dt/KZ(m.pos.z);
     if(!wz&&inWater(m.pos)){const hk=heldKids(m),why=!m.swim?(m.kid?'물놀이는 탈의실에서 수영복·방수기저귀로 갈아입고 들어가요':'보호자도 수영복(래시가드)으로 갈아입고 들어가요 · 탈의실로!'):!m.showered?'입수 전에 샤워실에서 샤워 먼저 해 주세요~':hk.some(k=>!k.swim)?'손잡은 아이도 수영복으로 갈아입혀야 해요':hk.some(k=>!k.showered)?'아이들도 샤워하고 들어가요~':null;
       if(why){m.pos.x=ox;m.pos.z=oz;if(game.t-(m.poolW||-9)>4){m.poolW=game.t;toast(why,true);say(m.pos.x>30.5?WLIFE:LIFE,why.includes('샤워')?'샤워 먼저 해 주세요~!':'수영복 입고 오세요~!',2.4);}}}
@@ -2926,6 +2930,10 @@ function updatePlayer(m,dt){
     m.yaw=lerpAngle(m.yaw,Math.atan2(md.x,md.z),Math.min(1,dt*12));m.moveSpeed=s;}else m.moveSpeed=0;
   if(m.fly){m.pos.x+=m.fly.vx*dt;m.pos.z+=m.fly.vz*dt;m.fly.t-=dt;if(m.fly.t<=0)m.fly=null;}
   resolve(m.pos,rad(m));
+  if(m.controlled&&!m.fly){const rr=rad(m),tall=(m.height||1.6)+0.15,ur=rampUnder(m.pos,m.pos.y,rr,tall);
+    if(ur){const was=(()=>{const q={x:px0,z:pz0};return rampUnder(q,m.pos.y,rr,tall);})();
+      if(ur.h-m.pos.y<=0.85||was){m.ramp=ur;m.slide=0;m.pos.y=ur.h;m.vy=0;m.crawl=false;m.moveSpeed=0;return;}
+      const nx=m.pos.x,nz=m.pos.z;m.pos.x=px0;if(rampUnder(m.pos,m.pos.y,rr,tall)){m.pos.x=nx;m.pos.z=pz0;if(rampUnder(m.pos,m.pos.y,rr,tall)){m.pos.x=px0;m.pos.z=pz0;}}}}
   const cz=climbAt(m.pos);
   if(cz&&mag>0.05&&Math.abs(m.pos.y-cz.y0)<0.2){const tx=cz.exit.x-m.pos.x,tz=cz.exit.z-m.pos.z,tl=Math.hypot(tx,tz)||1;const fd=cz.face?(md.x*cz.face.x+md.z*cz.face.z):(md.x*tx+md.z*tz)/tl;if(fd>0.3){{m.climb=cz;m.vy=0;m.lower=false;m.climbT0=game.t;m.yaw=cz.face?Math.atan2(cz.face.x,cz.face.z):Math.atan2(tx,tz);m.crawl=false;m.pose='climb';if(cz.lane)say(m,cz.lane.n+' 코스 도전!',1.4);return;}}}
   if(m.pos.y>2.0&&m.pos.x>-2.3&&inRect(m.pos,D3,0.3)&&m.pos.z>-13.95&&m.pos.z<-12.85&&!RIDES.tube.users[0]){const r=RIDES.tube;r.users[0]=m;m.resRide={r,i:0};startRide(m);return;}
