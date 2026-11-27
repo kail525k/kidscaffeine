@@ -1,0 +1,7 @@
+{
+  "name": "kidscaffeine-relay",
+  "private": true,
+  "description": "키즈카페인 실시간 중계 서버 (Cloudflare Workers + Durable Objects)",
+  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy" },
+  "devDependencies": { "wrangler": "^4" }
+}
