@@ -377,22 +377,20 @@ const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
-const scene=new THREE.Scene();scene.background=new THREE.Color('#fde9d6');scene.fog=new THREE.Fog('#fde9d6',50,100);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#fde9d6');scene.fog=new THREE.Fog('#fde9d6',90,170);
 const camera=new THREE.PerspectiveCamera(55,1,0.1,200);
 function resize(){renderer.setSize(innerWidth,innerHeight,false);const a=innerWidth/innerHeight;camera.aspect=a;
   camera.fov=a<1?Math.min(80,2*Math.atan(Math.tan(36*Math.PI/180)/a)*180/Math.PI):58;camera.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 /* ---------- 넓은 맵: 구역 사이 통로(띠)를 넓혀서 그린다. 이동·충돌·놀이기구 계산은 원래 좌표 그대로 ---------- */
-const WARP={on:true,
-  X:[[-12.45,-11.65,4],[-1.85,-0.5,2.5],[12.5,13.2,4],[19.75,21.2,2],[21.3,21.85,4],[31.25,32.05,4]],
-  Z:[[-10.75,-9.95,3],[3.4,4.0,4],[8.0,8.9,2.5]]};
+const WARP={on:true,S:1.75,X:[],Z:[]};  // 맵 전체를 고르게 1.75배(이전 띠 넓히기 1.17배 × 1.5배)
 const wf=(S,v)=>{let o=v;for(const q of S){if(v>q[0])o+=(q[2]-1)*(Math.min(v,q[1])-q[0]);}return o;};
 const wk=(S,v)=>{for(const q of S)if(v>=q[0]&&v<q[1])return q[2];return 1;};
 const wHit=(S,lo,hi)=>S.some(q=>hi>q[0]&&lo<q[1]);
-const WX=x=>WARP.on?wf(WARP.X,x):x,WZ=z=>WARP.on?wf(WARP.Z,z):z,KX=x=>WARP.on?wk(WARP.X,x):1,KZ=z=>WARP.on?wk(WARP.Z,z):1;
+const WX=x=>WARP.on?WARP.S*wf(WARP.X,x):x,WZ=z=>WARP.on?WARP.S*wf(WARP.Z,z):z,KX=x=>WARP.on?WARP.S*wk(WARP.X,x):1,KZ=z=>WARP.on?WARP.S*wk(WARP.Z,z):1;
 scene.add(new THREE.HemisphereLight('#fffaf0','#e8cdb6',1.15));
 const sun=new THREE.DirectionalLight('#ffffff',1.5);sun.position.set(4.5,26,14);sun.target.position.set(12.5,0,0);scene.add(sun.target);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
-Object.assign(sun.shadow.camera,{left:-37,right:37,top:26,bottom:-26,near:1,far:80});sun.shadow.bias=-0.0006;scene.add(sun);
+Object.assign(sun.shadow.camera,{left:-34,right:34,top:28,bottom:-26,near:1,far:80});sun.shadow.bias=-0.0006;scene.add(sun);
 
 const matCache={};
 function mat(c,o={}){const k=c+JSON.stringify(o);return matCache[k]||(matCache[k]=new THREE.MeshStandardMaterial({color:c,roughness:0.82,metalness:0,...o}));}
@@ -551,7 +549,7 @@ let gateObs=block(7.8,10.4,11.75,12.15,1.0);sign('입장 게이트',10.3,1.45,11
 {const pf=mesh(new THREE.PlaneGeometry(9,10),'#8fd3ff',5.5,0.006,-3);pf.rotation.x=-Math.PI/2;pf.castShadow=false;
  solid(0.7,1,-8.3,2.3,0.55,'#ff8fb1');solid(10,10.3,-8.3,2.3,0.55,'#ff8fb1');solid(0.7,10.3,-8.3,-8,0.55,'#ffd36e');solid(0.7,4.7,2,2.3,0.55,'#ffd36e');solid(6.3,10.3,2,2.3,0.55,'#ffd36e');
  const cols=['#ff5f6d','#ffd23f','#3fa7ff','#5fd38d','#ff8fd0','#ffffff'];const N=560;
- const im=new THREE.InstancedMesh(new THREE.SphereGeometry(0.14,10,8),new THREE.MeshStandardMaterial({roughness:0.45}),N);const mt=new THREE.Matrix4(),col=new THREE.Color();
+ const im=new THREE.InstancedMesh(new THREE.SphereGeometry(0.14,10,8),new THREE.MeshStandardMaterial({roughness:0.45}),N);im.userData.wscale=1.55;const mt=new THREE.Matrix4(),col=new THREE.Color();
  for(let i=0;i<N;i++){const p={x:rnd(1.15,9.85),z:rnd(-7.85,1.85)};if(inRect(p,TOWER,0.05)){i--;continue;}mt.makeTranslation(p.x,rnd(0.12,0.46),p.z);im.setMatrixAt(i,mt);im.setColorAt(i,col.set(pick(cols)));}
  im.receiveShadow=true;scene.add(im);
  // ── 볼풀 슈퍼 타워(2층) ──
@@ -632,7 +630,7 @@ let gateObs=block(7.8,10.4,11.75,12.15,1.0);sign('입장 게이트',10.3,1.45,11
  postSign(['아기 놀이터','엄마 아빠도 같이 놀아요'],-9.3,-1.4,0,{border:'#c9b6ff'});
  postSign(['아기 놀이 존','0~24개월 · 온 가족 같이'],-2.0,-1.4,0,{border:'#c9b6ff'});}
 /* 모험 정글짐: 사다리 → 출렁다리 → 그물 → 꼭대기 → 튜브·물결 미끄럼틀 / 타잔 줄 / 공 대포 / 애벌레 터널 */
-const TUBE=new THREE.CatmullRomCurve3([new THREE.Vector3(-2.05,2.15,-13.4),new THREE.Vector3(-0.95,1.75,-13.75),new THREE.Vector3(-0.45,1.15,-12.4),new THREE.Vector3(-0.8,0.6,-10.9),new THREE.Vector3(-1.2,0.3,-9.75)]);
+const TUBE=new THREE.CatmullRomCurve3([new THREE.Vector3(-2.05,2.15,-13.4),new THREE.Vector3(-0.75,1.85,-14.05),new THREE.Vector3(0.5,1.4,-13.35),new THREE.Vector3(0.45,0.95,-12.2),new THREE.Vector3(-0.4,0.55,-11.72),new THREE.Vector3(-1.3,0.3,-11.72)]),TUBE_OUT={x:-1.75,z:-11.62};
 const D1={x0:-10.9,x1:-8.6,z0:-14.6,z1:-11.8},D2={x0:-6.4,x1:-4.2,z0:-14.6,z1:-11.6},D3={x0:-4.2,x1:-2.0,z0:-14.6,z1:-12.0},BRIDGE={x0:-8.6,x1:-6.4,z0:-13.6,z1:-12.6};
 const SWING={px:-10.0,py:4.3,pz:-11.3,from:{x:-10.0,z:-12.15},mat:{x:-10.0,z:-9.0}};
 const CANNONS=[{x:-5.8,z:-12.0},{x:-4.85,z:-12.0}],TARGET={x:-5.3,y:1.55,z:-9.1};
@@ -660,7 +658,11 @@ const bridgePl=[],cannonM=[];let ropeM,targetM;
  {const nm=mat('#ffffff',{roughness:0.9});for(let i=0;i<6;i++)part(geo('netv',()=>new THREE.CylinderGeometry(0.018,0.018,1.2,4)),nm,-4.24,1.6,-13.9+i*0.28,scene);
   for(let j=0;j<5;j++){const h=part(geo('neth',()=>new THREE.CylinderGeometry(0.018,0.018,1.45,4)),nm,-4.24,1.05+j*0.26,-13.2,scene);h.rotation.x=Math.PI/2;}}
  const tm=new THREE.MeshStandardMaterial({color:'#ff8a2a',transparent:true,opacity:0.8,side:THREE.DoubleSide,roughness:0.4});
- mesh(new THREE.TubeGeometry(TUBE,40,0.5,14,false),tm);block(-1.6,-0.2,-14.2,-10.4);
+ mesh(new THREE.TubeGeometry(TUBE,48,0.5,14,false),tm);block(-1.4,1.1,-14.6,-12.35);block(-0.85,1.1,-12.35,-11.2);
+  // 착지 매트 + 도로 쪽 안전 울타리(아이가 미끄럼틀에서 바로 찻길로 나가지 않게)
+  boxM(1.15,0.07,0.95,'#5fd38d',-1.45,0.035,-11.68);boxM(1.0,0.02,0.8,'#8fe3b4',-1.45,0.08,-11.68);
+  block(-1.95,1.25,-10.8,-10.74);boxM(3.2,0.07,0.07,'#ffffff',-0.35,0.72,-10.77);boxM(3.2,0.07,0.07,'#ffd23f',-0.35,0.42,-10.77);
+  for(let x=-1.9;x<=1.25;x+=0.45)cyl(0.04,0.04,0.78,'#ffffff',x,0.39,-10.77);
  ramp(-3.1,2.1,-12.0,-3.1,0.25,-8.95,0.95,{name:'물결 미끄럼틀',chal:1});block(-3.55,-2.65,-12.0,-10.7,1.25);
  {const g=new THREE.Group();g.position.set(-3.1,(2.1+0.25)/2,(-12.0-8.95)/2);g.rotation.x=Math.atan2(2.1-0.25,3.05);scene.add(g);
   for(let i=0;i<11;i++)boxM(0.95,0.06,0.33,i%2?'#3fa7ff':'#5ec4f0',0,Math.sin(i*1.1)*0.05,-1.6+i*0.32,g);
@@ -864,7 +866,7 @@ const floorCv=document.createElement('canvas');floorCv.width=floorCv.height=256;
     for(let k=0;k<4;k++){const c=pick(['#ff5f6d','#ffd23f','#5fd38d','#ff9f43','#9ad1ff','#c49bff']),x=x0+0.15+k*(x1-x0-0.3)/3;if((k+r)%2)mesh(new THREE.SphereGeometry(0.09,10,8),c,x,0.44+r*0.42,4.7);else boxM(0.16,0.2,0.14,c,x,0.45+r*0.42,4.7);}}}
   solid(-9.3,-8.35,5.95,6.45,0.8,'#ff8fb1',9);boxM(0.95,0.03,0.3,'#3b3f55',-8.83,0.815,6.2);boxM(0.3,0.25,0.25,'#ffffff',-8.55,0.95,6.05);boxM(0.22,0.14,0.02,'#7fd8c3',-8.55,1.03,5.92);
   martLaser=mesh(new THREE.BoxGeometry(0.14,0.03,0.14),new THREE.MeshBasicMaterial({color:'#ff2b2b'}),-9.05,0.84,6.2,scene,false);martLaser.visible=false;
-  martCart=new THREE.Group();{const m1=mat('#3fa7ff'),wm=mat('#3b3f55'),add=(g,x,y,z,mm)=>{const o=new THREE.Mesh(g,mm);o.position.set(x,y,z);martCart.add(o);return o;};
+  martCart=new THREE.Group();{const m1=mat('#3fa7ff'),wm=mat('#3b3f55'),add=(g,mm,x,y,z)=>{const o=new THREE.Mesh(g,mm);o.position.set(x,y,z);martCart.add(o);return o;};
    add(new THREE.BoxGeometry(0.42,0.28,0.55),m1,0,0.56,0);add(new THREE.BoxGeometry(0.36,0.02,0.49),mat('#ffffff'),0,0.71,0);
    add(new THREE.CylinderGeometry(0.022,0.022,0.46,8),wm,0,0.84,-0.32).rotation.z=Math.PI/2;
    for(const [x,z] of [[-0.17,-0.22],[0.17,-0.22],[-0.17,0.22],[0.17,0.22]]){add(new THREE.CylinderGeometry(0.015,0.015,0.38,6),wm,x,0.25,z);add(new THREE.CylinderGeometry(0.05,0.05,0.04,10),wm,x,0.05,z).rotation.z=Math.PI/2;}
@@ -1623,8 +1625,8 @@ function buildMyFamily(at){
   if(lineupOn())lineUp(at);}
 const lineupOn=()=>document.body.classList.contains('pre')&&!game.inside&&!game.shoesOff;
 function lineUp(at){const A=me.members.filter(m=>!m.kid),K=me.members.filter(m=>m.kid),cx=at.x,cz=at.z;
-  A.forEach((m,i)=>{m.lineAt={x:cx+(i-(A.length-1)/2)*1.6,z:cz-0.35};});
-  K.forEach((m,i)=>{m.lineAt={x:cx+(i-(K.length-1)/2)*1.3,z:cz+1.3};});
+  A.forEach((m,i)=>{m.lineAt={x:cx+(i-(A.length-1)/2)*1.05,z:cz-0.2};});
+  K.forEach((m,i)=>{m.lineAt={x:cx+(i-(K.length-1)/2)*0.85,z:cz+0.75};});
   me.lineC={x:cx,z:cz};for(const m of me.members){m.pos.set(m.lineAt.x,0,m.lineAt.z);m.yaw=0;m.path=[];m.pose='stand';}
   clearTimeout(me.lineT);me.lineT=setTimeout(()=>{if(!lineupOn())return;const a=A[0],k=K[0];if(a)say(a,'우리 가족 키즈카페 도착!',2.6);if(k)setTimeout(()=>say(k,'빨리 들어가자~!',2.4),700);
     const g=A.find(x=>x.role==='grandma'||x.role==='grandpa');if(g)setTimeout(()=>say(g,'사진 한 장 찍고 가자~',2.4),1400);else if(A[1])setTimeout(()=>say(A[1],'다 같이 브이~',2.2),1400);},600);}
@@ -1707,12 +1709,12 @@ defRide('jungle',{name:'정글짐 튜브 코스',adult:1,minAge:3,cap:3,dur:7.4,
   step(m,t){if(t<5.5)kf(m,t,[...GYMUP,[5.5,-2.25,2.1,-13.4,'walk']]);
     else{const u=clamp((t-5.5)/1.8,0,1),p=TUBE.getPoint(u),q=TUBE.getPoint(Math.min(1,u+0.05));m.pos.set(p.x,Math.max(0,p.y-0.3),p.z);m.yaw=Math.atan2(q.x-p.x,q.z-p.z);m.pose='slide';if(!m.st.tb){m.st.tb=1;say(m,'슈우웅~',1.4);}}
     if(t>2&&t<3.2&&Math.random()<0.02)say(m,'출렁출렁~',1.2);},
-  end(m){m.st.tb=0;const c=game.chal;if(c&&c.racer===m&&c.kidT==null&&m.rideT>=7.3){c.kidT=game.t-c.t0;say(m,'도착! 내가 빨랐지?',2);}},exit:()=>({x:-1.3,z:-9.3})});
+  end(m){m.st.tb=0;const c=game.chal;if(c&&c.racer===m&&c.kidT==null&&m.rideT>=7.3){c.kidT=game.t-c.t0;say(m,'도착! 내가 빨랐지?',2);}},exit:()=>TUBE_OUT});
 defRide('wave',{name:'물결 미끄럼틀 코스',adult:1,minAge:3,cap:3,dur:7.2,entry:()=>GYM_START,drain:8,happy:10,
   step(m,t){kf(m,t,[...GYMUP,[5.6,-3.1,2.1,-12.15,'walk',0],[6.5,-3.1,0.25,-8.95,'slide',0],[7.2,-3.1,0,-8.45,'walk',0]]);if(t>5.7&&!m.st.wv){m.st.wv=1;say(m,'물결이다~ 꺄아!',1.4);}},end(m){m.st.wv=0;},exit:()=>({x:-3.1,z:-8.45})});
 defRide('tube',{name:'튜브 슬라이드',minAge:2,cap:1,adult:1,dur:1.9,entry:()=>TUBE_IN,drain:2,happy:8,
   step(m,t){const u=clamp(t/1.9,0,1),p=TUBE.getPoint(u),q=TUBE.getPoint(Math.min(1,u+0.05));m.pos.set(p.x,Math.max(0,p.y-0.3),p.z);m.yaw=Math.atan2(q.x-p.x,q.z-p.z);m.pose='slide';if(!m.st.tb){m.st.tb=1;say(m,m.kid?'슈우웅~':'으아아~ 빠르다!',1.4);}},
-  end(m){m.st.tb=0;if(m.rideT>=1.85){game.stats.slides++;chalFinish(m);}},exit:()=>({x:-1.3,z:-9.3})});
+  end(m){m.st.tb=0;if(m.rideT>=1.85){game.stats.slides++;chalFinish(m);}},exit:()=>TUBE_OUT});
 defRide('swing',{name:'타잔 줄',minAge:4,cap:1,adult:1,dur:4.3,entry:()=>GYM_START,drain:5,happy:14,
   start(m){if(m.pos.y>0.8)m.rideT=1.3;},
   step(m,t){if(t<1.3){kf(m,t,[[0,-9.8,0,-11.15,'walk',Math.PI],[0.9,-9.8,1.0,-11.55,'climb',Math.PI],[1.3,SWING.from.x,1.0,SWING.from.z,'walk',0]]);return;}
@@ -2793,16 +2795,16 @@ const RCAM={mart:{yaw:0.35,pitch:0.6,dist:4.6},hosp:{yaw:-0.35,pitch:0.62,dist:4
   skz:{yaw:0,pitch:0.42,dist:6.6},ch:{pitch:1.02,dist:6.4},sh:{pitch:1.02,dist:6.4},nurse:{pitch:1.02,dist:6.4},toilet:{pitch:1.02,dist:6.4}};
 function roomOf(p){for(const k in SHOP)if(inRect(p,SHOP[k]))return k;if(inRect(p,SKZ))return 'skz';if(inRect(p,CHROOM))return 'ch';if(inRect(p,SHROOM))return 'sh';if(inRect(p,NURSE))return 'nurse';if(inRect(p,TOILET))return 'toilet';return null;}
 function showOcc(k,on){if(!k||!SHOP[k])return;for(const S of Object.values(SHOP))if(S.occ)for(const o of S.occ)o.visible=on;}
-function camGoal(g){cam.goal={yaw:g.yaw??cam.yaw,pitch:clamp(g.pitch??cam.pitch,0.1,1.35),dist:clamp(g.dist??cam.dist,2.4,24)};}
+function camGoal(g){cam.goal={yaw:g.yaw??cam.yaw,pitch:clamp(g.pitch??cam.pitch,0.1,1.35),dist:clamp(g.dist??cam.dist,2.4,36)};}
 function camBtn(c){const g=cam.goal||{yaw:cam.yaw,pitch:cam.pitch,dist:cam.dist};
   if(c==='l')camGoal({...g,yaw:g.yaw+0.62});if(c==='r')camGoal({...g,yaw:g.yaw-0.62});if(c==='in')camGoal({...g,dist:g.dist-1.3});if(c==='out')camGoal({...g,dist:g.dist+1.6});
-  if(c==='up')camGoal({...g,pitch:g.pitch+0.17});if(c==='dn')camGoal({...g,pitch:g.pitch-0.17});if(c==='all')camGoal({pitch:1.18,dist:20});if(c==='reset'){const p=game.ctrl;camGoal({yaw:p?p.yaw+Math.PI:0,pitch:0.5,dist:coarse?10.5:9.5});}}
+  if(c==='up')camGoal({...g,pitch:g.pitch+0.17});if(c==='dn')camGoal({...g,pitch:g.pitch-0.17});if(c==='all')camGoal({pitch:1.18,dist:32});if(c==='reset'){const p=game.ctrl;camGoal({yaw:p?p.yaw+Math.PI:0,pitch:0.5,dist:coarse?10.5:9.5});}}
 let drag=null;
 const ptrs=new Map();let pinch=null;
 canvas.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});canvas.setPointerCapture(e.pointerId);cam.goal=null;cam.free=true;
   if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),dist:cam.dist};drag=null;}else drag={id:e.pointerId,x:e.clientX,y:e.clientY};});
 canvas.addEventListener('pointermove',e=>{if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(pinch&&ptrs.size>=2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);cam.dist=clamp(pinch.dist*pinch.d/Math.max(20,d),2.4,24);return;}
+  if(pinch&&ptrs.size>=2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);cam.dist=clamp(pinch.dist*pinch.d/Math.max(20,d),2.4,36);return;}
   if(!drag||drag.id!==e.pointerId)return;cam.yaw-=(e.clientX-drag.x)*0.006;cam.pitch=clamp(cam.pitch+(e.clientY-drag.y)*0.004,0.1,1.35);drag.x=e.clientX;drag.y=e.clientY;});
 const ptrUp=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size)drag=null;};canvas.addEventListener('pointerup',ptrUp);canvas.addEventListener('pointercancel',ptrUp);
 canvas.addEventListener('wheel',e=>{e.preventDefault();cam.goal=null;cam.dist=clamp(cam.dist+e.deltaY*0.01,2.4,18);},{passive:false});
@@ -3110,7 +3112,7 @@ function placeLabels(){const W=innerWidth,H=innerHeight;
   for(const m of all.concat(staffs)){const mine=m.fam&&m.fam.mine;const lying=['lie','sleep','tantrum'].includes(m.pose),crys=m.pose==='crysit';
     const hy=lying?0.75*Math.max(m.scale,0.6):crys?m.height*0.75:m.height;const rp=m.c.root.position;_lp.set(WX(rp.x),rp.y,WZ(rp.z));v3.set(_lp.x,rp.y+hy+0.12,_lp.z);v3.project(camera);
     const vis=v3.z<1&&Math.abs(v3.x)<1.05&&Math.abs(v3.y)<1.05;const x=(v3.x*0.5+0.5)*W,y=(-v3.y*0.5+0.5)*H;
-    const far=!mine&&(coarse&&!m.staff||camera.position.distanceTo(_lp)>(m.staff?12:16));
+    const far=!mine&&(coarse&&!m.staff||camera.position.distanceTo(_lp)>(m.staff?16:22));
     if(m.tagOn){m.tag.style.visibility=vis&&!far?'visible':'hidden';m.tag.style.transform=`translate(-50%,-100%) translate(${x|0}px,${y|0}px)`;}
     const showB=m.bubT>0&&m.bub&&vis&&!(far&&!(m.kid&&needsAttn(m))&&!m.staff);
     if(showB){if(m._b!==m.bub){m.bubEl.textContent=m.bub;m._b=m.bub;}m.bubEl.style.display='block';m.bubEl.classList.toggle('alert',!!mine&&m.kid&&needsAttn(m));const bx=clamp(x,Math.min(130,W/2),Math.max(W-130,W/2));m.bubEl.style.transform=`translate(-50%,-100%) translate(${bx|0}px,${(y-(m.tagOn?24:4))|0}px)`;}
@@ -3229,7 +3231,7 @@ function animWorld(t,dt){
 
 /* ---------- 카메라 ---------- */
 function updateCamera(dt){const p=game.ctrl;if(!p)return;let r=p.c.root.position;const k=1-Math.exp(-dt*8);
-  if(lineupOn()&&me.lineC){const tall=innerHeight>innerWidth;r={x:me.lineC.x,y:-0.95,z:me.lineC.z+(tall?2.4:1.5)};if(!cam.free&&!drag&&!pinch){const k3=Math.min(1,dt*4);cam.yaw+=Math.atan2(Math.sin(-cam.yaw),Math.cos(-cam.yaw))*k3;cam.pitch+=(0.12-cam.pitch)*k3;cam.dist+=((tall?5.6:5.6)-cam.dist)*k3;}}
+  if(lineupOn()&&me.lineC){const tall=innerHeight>innerWidth;r={x:me.lineC.x,y:-0.95,z:me.lineC.z+(tall?1.5:0.95)};if(!cam.free&&!drag&&!pinch){const k3=Math.min(1,dt*4);cam.yaw+=Math.atan2(Math.sin(-cam.yaw),Math.cos(-cam.yaw))*k3;cam.pitch+=(0.12-cam.pitch)*k3;cam.dist+=((tall?7.6:6.2)-cam.dist)*k3;}}
   if(p.state==='ride'&&p.resRide&&p.resRide.r.id==='kart'&&!drag){let dy=p.yaw+Math.PI-cam.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));cam.yaw+=dy*Math.min(1,dt*1.6);cam.pitch+=(0.5-cam.pitch)*Math.min(1,dt*2);cam.dist+=((coarse?7:6)-cam.dist)*Math.min(1,dt*2);}
   if(p.seat&&p.seat.type==='pc'&&!drag){const st=p.seat;r={x:st.x+0.12,y:0,z:st.z-0.7};const wy=0.62;cam.yaw+=(Math.atan2(Math.sin(wy-cam.yaw),Math.cos(wy-cam.yaw)))*Math.min(1,dt*3);cam.pitch+=(0.42-cam.pitch)*Math.min(1,dt*3);cam.dist+=((coarse?4.0:2.6)-cam.dist)*Math.min(1,dt*3);}
   if(p.state==='ride'&&p.resRide&&p.resRide.r.id==='wash'&&!drag){r={x:WASH.x,y:0,z:WASH.cz};cam.pitch+=(0.85-cam.pitch)*Math.min(1,dt*2.5);cam.dist+=((coarse?7.6:6.0)-cam.dist)*Math.min(1,dt*2.5);}
@@ -3241,7 +3243,7 @@ function updateCamera(dt){const p=game.ctrl;if(!p)return;let r=p.c.root.position
   cam.tx+=(r.x-cam.tx)*k;const gy=(p.onGround||p.climb||p.ramp||p.seat||p.state==='ride')?r.y:(p.groundY||0)+Math.min(Math.max(0,r.y-(p.groundY||0)),1.0);cam.ty+=((p.seat&&p.seat.type==='pc'?1.0:game.hoop&&game.hoop.m===p?1.45:game.claw&&game.claw.m===p?1.2:cc?0.6:gy+1.05*Math.max(p.scale,0.75))-cam.ty)*k;cam.tz+=(r.z-cam.tz)*k;
   {const room=game.photo?null:roomOf(p.pos);
    if(room!==cam.room){showOcc(cam.room,true);showOcc(room,false);if(room&&SHOP[room]&&cam.room==null)toast('놀이 칸 안이 잘 보이게 시점을 바꿨어요 · 오른쪽 버튼이나 화면 끌기로 직접 돌려 볼 수 있어요');
-     if(room){if(!cam.room)cam.saved={yaw:cam.yaw,pitch:cam.pitch,dist:cam.dist};const pr=RCAM[room]||{};camGoal({...pr,dist:pr.dist?pr.dist*(coarse?1.12:1):undefined});}
+     if(room){if(!cam.room)cam.saved={yaw:cam.yaw,pitch:cam.pitch,dist:cam.dist};const pr=RCAM[room]||{};camGoal({...pr,dist:pr.dist?pr.dist*(coarse?1.12:1)*1.35:undefined});}
      else if(cam.saved){camGoal(cam.saved);cam.saved=null;}cam.room=room;}
    if(cam.goal&&!drag&&!pinch){const g=cam.goal,k2=Math.min(1,dt*3.2),dy=Math.atan2(Math.sin(g.yaw-cam.yaw),Math.cos(g.yaw-cam.yaw));cam.yaw+=dy*k2;cam.pitch+=(g.pitch-cam.pitch)*k2;cam.dist+=(g.dist-cam.dist)*k2;
      if(Math.abs(dy)<0.005&&Math.abs(g.pitch-cam.pitch)<0.005&&Math.abs(g.dist-cam.dist)<0.03)cam.goal=null;}}
@@ -3251,24 +3253,33 @@ function updateCamera(dt){const p=game.ctrl;if(!p)return;let r=p.c.root.position
 
 /* ---------- 넓은 맵 그리기 ---------- */
 const _wv=new THREE.Vector3(),_wb=new THREE.Box3(),_wm=new THREE.Matrix4(),warpUndo=[],warpInst=[];let warpReady=false,warpF=0;
-function warpInit(){scene.updateMatrixWorld(true);const chars=new Set(all.concat(staffs).map(m=>m.c.root));
+function warpInit(){scene.updateMatrixWorld(true);const chars=new Set(all.concat(staffs).map(m=>m.c.root)),L=[];
   for(const top of scene.children){if(chars.has(top))continue;
     top.traverse(o=>{if(!(o.isMesh||o.isLine||o.isPoints))return;if(o.isInstancedMesh){o.frustumCulled=false;return;}
       const g=o.geometry;if(!g||!g.attributes||!g.attributes.position)return;if(!g.boundingBox)g.computeBoundingBox();
-      _wb.copy(g.boundingBox).applyMatrix4(o.matrixWorld);const x0=_wb.min.x,x1=_wb.max.x,z0=_wb.min.z,z1=_wb.max.z,cx=(x0+x1)/2,cz=(z0+z1)/2;
-      const ex=x1-x0,ez=z1-z0,lng=Math.max(ex,ez),sht=Math.max(0.05,Math.min(ex,ez)),pic=!!(o.material&&o.material.map&&g.type==='PlaneGeometry'),stretch=!pic&&(lng>=2.2||lng/sht>=2.2);
-      const sx=stretch&&wHit(WARP.X,x0,x1),sz=stretch&&wHit(WARP.Z,z0,z1);
-      const r={snap:o.matrixWorld.elements.slice(),dx:WX(cx)-cx,dz:WZ(cz)-cz,og:null,dyn:false,k:(Math.random()*8)|0};
-      if(sx||sz){const ng=g.clone(),p=ng.attributes.position,M=o.matrixWorld,Mi=_wm.copy(M).invert();
-        for(let i=0;i<p.count;i++){_wv.fromBufferAttribute(p,i).applyMatrix4(M);_wv.x=sx?WX(_wv.x):_wv.x+r.dx;_wv.z=sz?WZ(_wv.z):_wv.z+r.dz;_wv.applyMatrix4(Mi);p.setXYZ(i,_wv.x,_wv.y,_wv.z);}
-        ng.computeBoundingBox();ng.computeBoundingSphere();r.og=g;o.geometry=ng;r.dx=r.dz=0;}
-      o.userData.__w=r;});}
-  // 햇빛 그림자 범위도 넓어진 맵에 맞춤
-  const x0=WX(-HX-1),x1=WX(EX+1),z0=WZ(-HZ-1),z1=WZ(OUTZ+2),cx=(x0+x1)/2,cz=(z0+z1)/2;
-  sun.target.position.set(cx,0,cz);sun.position.set(cx-8,26,cz+14);Object.assign(sun.shadow.camera,{left:-(x1-x0)/2-4,right:(x1-x0)/2+4,top:(z1-z0)/2*1.45,bottom:-(z1-z0)/2*1.45});sun.shadow.camera.updateProjectionMatrix();
+      const b=new THREE.Box3().copy(g.boundingBox).applyMatrix4(o.matrixWorld),ex=b.max.x-b.min.x,ez=b.max.z-b.min.z,lng=Math.max(ex,ez),sht=Math.max(0.05,Math.min(ex,ez));if(!isFinite(ex+ez+b.min.x+b.min.z))return;
+      const pic=!!(o.material&&o.material.map&&g.type==='PlaneGeometry');
+      L.push({o,g,b,pic,compact:!pic&&lng<2.2&&lng/sht<2.2,big:!pic&&!(lng<2.2&&lng/sht<2.2)});});}
+  // 겹쳐 붙은 작은 부품(테이블 상판·테두리·다리, 의자 등받이, 소파 팔걸이)은 한 덩어리로: 덩어리가 크면 같이 늘리고, 작으면 같이 옮김
+  const R=L.filter(q=>q.compact),par=R.map((_,i)=>i),bx=R.map(q=>q.b.clone()),fd=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i];}return i;},H=new Map();
+  R.forEach((q,i)=>{for(let x=Math.floor(q.b.min.x);x<=Math.floor(q.b.max.x);x++)for(let z=Math.floor(q.b.min.z);z<=Math.floor(q.b.max.z);z++){const k=x*4096+z;let a=H.get(k);if(!a)H.set(k,a=[]);a.push(i);}});
+  const ov=(a,b)=>a.min.x<b.max.x-0.005&&b.min.x<a.max.x-0.005&&a.min.z<b.max.z-0.005&&b.min.z<a.max.z-0.005&&a.min.y<=b.max.y+0.01&&b.min.y<=a.max.y+0.01;
+  for(const a of H.values())for(let p=0;p<a.length;p++)for(let r=p+1;r<a.length;r++){const i=fd(a[p]),j=fd(a[r]);if(i===j||!ov(R[a[p]].b,R[a[r]].b))continue;
+    const u=bx[i].clone().union(bx[j]);if(Math.max(u.max.x-u.min.x,u.max.z-u.min.z)>2.2)continue;par[j]=i;bx[i]=u;}
+  const big=WARP.S!==1?1.2:2.2;
+  R.forEach((q,i)=>{const c=bx[fd(i)],lng=Math.max(c.max.x-c.min.x,c.max.z-c.min.z);q.cx=(c.min.x+c.min.x+c.max.x-c.min.x)/2;q.cz=(c.min.z+c.max.z)/2;q.cx=(c.min.x+c.max.x)/2;q.stretch=lng>=big;q.cb=c;});
+  for(const q of L){if(q.big){q.stretch=true;q.cb=q.b;}if(q.pic)q.stretch=false;
+    const c=q.cb||q.b;q.sx=q.stretch&&(WARP.S!==1||wHit(WARP.X,c.min.x,c.max.x));q.sz=q.stretch&&(WARP.S!==1||wHit(WARP.Z,c.min.z,c.max.z));
+    const o=q.o,cx=q.cx??(q.b.min.x+q.b.max.x)/2,cz=q.cz??(q.b.min.z+q.b.max.z)/2;
+    const r={snap:o.matrixWorld.elements.slice(),dx:WX(cx)-cx,dz:WZ(cz)-cz,og:null,dyn:false,k:(Math.random()*8)|0};
+    if((q.sx||q.sz)&&Math.abs(o.matrixWorld.determinant())<1e-9){q.sx=q.sz=false;}  // 크기 0(나중에 나타나는 효과)은 위치만 옮김
+    if(q.sx||q.sz){const ng=q.g.clone(),p=ng.attributes.position,M=o.matrixWorld,Mi=_wm.copy(M).invert();
+      for(let i=0;i<p.count;i++){_wv.fromBufferAttribute(p,i).applyMatrix4(M);_wv.x=q.sx?WX(_wv.x):_wv.x+r.dx;_wv.z=q.sz?WZ(_wv.z):_wv.z+r.dz;_wv.applyMatrix4(Mi);p.setXYZ(i,_wv.x,_wv.y,_wv.z);}
+      ng.computeBoundingBox();ng.computeBoundingSphere();r.og=q.g;o.geometry=ng;r.dx=r.dz=0;}
+    o.userData.__w=r;}
   warpReady=true;}
 function warpInstanced(o){const a=o.instanceMatrix.array,n=o.count;if(!n)return;let b=o.userData.__wbuf;if(!b||b.length<a.length)b=o.userData.__wbuf=new Float32Array(a.length);
-  b.set(a.subarray(0,n*16));let ch=false;for(let i=0;i<n;i++){const j=i*16,x=a[j+12],z=a[j+14],nx=WX(x),nz=WZ(z);if(nx!==x||nz!==z){a[j+12]=nx;a[j+14]=nz;ch=true;}}
+  b.set(a.subarray(0,n*16));let ch=false;const sc=o.userData.wscale||1;for(let i=0;i<n;i++){const j=i*16,x=a[j+12],z=a[j+14],nx=WX(x),nz=WZ(z);if(nx!==x||nz!==z){a[j+12]=nx;a[j+14]=nz;ch=true;}if(sc!==1){for(const c of [0,1,2,4,5,6,8,9,10])a[j+c]*=sc;ch=true;}}
   if(ch){o.instanceMatrix.needsUpdate=true;warpInst.push(o);}}
 function warpApply(){warpUndo.length=0;warpInst.length=0;scene.updateMatrixWorld();const fk=(warpF++)&7;
   for(const top of scene.children){const grp=!(top.isMesh||top.isLine||top.isPoints||top.isSprite)&&(Math.abs(top.position.x)+Math.abs(top.position.z)>0.01);
@@ -3280,10 +3291,11 @@ function warpApply(){warpUndo.length=0;warpInst.length=0;scene.updateMatrixWorld
         r.dyn=true;if(r.og)o.geometry=r.og;}
       let dx=gdx,dz=gdz;
       if(!grp){const g=o.geometry;if(g&&g.attributes&&g.attributes.position){if(!g.boundingSphere)g.computeBoundingSphere();_wv.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);}else _wv.setFromMatrixPosition(o.matrixWorld);dx=WX(_wv.x)-_wv.x;dz=WZ(_wv.z)-_wv.z;}
-      if(dx||dz){e[12]+=dx;e[14]+=dz;warpUndo.push(o,dx,dz);}});}}
+      if((dx||dz)&&isFinite(dx+dz)){e[12]+=dx;e[14]+=dz;warpUndo.push(o,dx,dz);}});}}
 function warpUndoAll(){for(let i=0;i<warpUndo.length;i+=3){const e=warpUndo[i].matrixWorld.elements;e[12]-=warpUndo[i+1];e[14]-=warpUndo[i+2];}
   for(const o of warpInst){o.instanceMatrix.array.set(o.userData.__wbuf.subarray(0,o.count*16));o.instanceMatrix.needsUpdate=true;}}
 function renderWorld(){if(!WARP.on){renderer.render(scene,camera);return;}if(!warpReady)warpInit();
+  {const tx=Math.round(WX(cam.tx)/2)*2,tz=Math.round(WZ(cam.tz)/2)*2;if(sun.target.position.x!==tx||sun.target.position.z!==tz){sun.target.position.set(tx,0,tz);sun.position.set(tx-8,26,tz+14);}}
   scene.matrixWorldAutoUpdate=false;warpApply();renderer.render(scene,camera);warpUndoAll();scene.matrixWorldAutoUpdate=true;}
 /* ---------- 메인 루프 ---------- */
 function step(dt){
@@ -3308,7 +3320,7 @@ function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;const t=now
   toastTick(dt);phoneTick(dt);requestAnimationFrame(frame);}
 
 parkCart();parkStroller();buildGrid();buildOthers();buildMyFamily(START);
-if(location.hash==='#debug')window.__kc={THREE,scene,renderer,camera,obs,seats:typeof seats!=='undefined'?seats:null,game,all,me,staffs,release,shoesOff,openCheckin,quickCheckin,sanitizeAndGo,enterInside,goHome,step,seats,cam,RIDES,route,candidates:()=>candidates(game.ctrl),doAction,setControl,kidsOf,openFam,setTab,endGame,ck,renderCk,startChal,fireCannon,stackBlocks,blowBubbles,ACT,D1,D2,D3,TUBE_IN,GYM_START,CANNONS,bowl,familyPhoto,THROW,PHOTO,CLANES,BOUNCE,startCare,gatherKids,SHOP,TOY,DESKS,COOK_ST,SK,FIRE,giveBalloon,TR,SHOW,SHOWSEATS,TSTAIR,trainAt,MENU,placeOrder,renderMenu,openMenu,PICKUP,CLAWS,MOLEM,MOLE,startClaw,clawDrop,TABLES,HOOPSEAT:()=>HOOPSEAT,startHoop,hoopShoot,BR,startBrick,endBrick,brickTick,RD,roadAt,stopDrive,pcSeats,openPC,PCGAMES,WASH,WSLOT,washBurst,careActions,NURSE_IN,TOILET_IN,CH_IN,SH_IN,TOWEL,BOOTHS,startNeed,BB,SUPER,SPIR:()=>SPIR,giveCoffee,startPour,COFFEE_SPOT,route:route,burstBalls,splash,WPS,WPX,rivAt,TORN:()=>TORN,camBtn,NJ,roomOf,RAFTC:()=>RAFTC,inWP,inDeep,setSwim,playTogether,ROLEPLAY,pullFamilyIn,gearOn};
+if(location.hash==='#debug')window.__kc={THREE,scene,renderer,camera,obs,navGrid:()=>grid,cellOf,buildGrid,WARP,seats:typeof seats!=='undefined'?seats:null,game,all,me,staffs,release,shoesOff,openCheckin,quickCheckin,sanitizeAndGo,enterInside,goHome,step,seats,cam,RIDES,route,candidates:()=>candidates(game.ctrl),doAction,setControl,kidsOf,openFam,setTab,endGame,ck,renderCk,startChal,fireCannon,stackBlocks,blowBubbles,ACT,D1,D2,D3,TUBE_IN,GYM_START,CANNONS,bowl,familyPhoto,THROW,PHOTO,CLANES,BOUNCE,startCare,gatherKids,SHOP,TOY,DESKS,COOK_ST,SK,FIRE,giveBalloon,TR,SHOW,SHOWSEATS,TSTAIR,trainAt,MENU,placeOrder,renderMenu,openMenu,PICKUP,CLAWS,MOLEM,MOLE,startClaw,clawDrop,TABLES,HOOPSEAT:()=>HOOPSEAT,startHoop,hoopShoot,BR,startBrick,endBrick,brickTick,RD,roadAt,stopDrive,pcSeats,openPC,PCGAMES,WASH,WSLOT,washBurst,careActions,NURSE_IN,TOILET_IN,CH_IN,SH_IN,TOWEL,BOOTHS,startNeed,BB,SUPER,SPIR:()=>SPIR,giveCoffee,startPour,COFFEE_SPOT,route:route,burstBalls,splash,WPS,WPX,rivAt,TORN:()=>TORN,camBtn,NJ,roomOf,RAFTC:()=>RAFTC,inWP,inDeep,setSwim,playTogether,ROLEPLAY,pullFamilyIn,gearOn};
 requestAnimationFrame(frame);
 }
 </script>
