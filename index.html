@@ -48,6 +48,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .tag{position:absolute;left:0;top:0;font-family:var(--display);font-size:12.5px;background:rgba(43,42,51,.7);color:#fff;padding:1px 8px;border-radius:99px;white-space:nowrap;will-change:transform}
 .tag.me{background:var(--pink)}
 .tag.staff{background:#2f9e8a}
+.tag.live{background:#1f8a5b}
+.tag.live.now::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#9dffc9;margin-right:5px;vertical-align:1px}
+.bub.chat{border:2px solid #2fbf71}
 .bub{position:absolute;left:0;top:0;display:none;font-family:var(--display);font-size:14px;background:#fff;color:var(--ink);padding:5px 11px;border-radius:14px;width:max-content;max-width:min(240px,62vw);text-align:center;box-shadow:0 2px 0 rgba(43,42,51,.18);will-change:transform}
 .bub::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:#fff;border-bottom:0}
 .bub.alert{background:var(--pink);color:#fff;animation:glow 1s ease-in-out infinite}
@@ -245,6 +248,40 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .touch #bQ{font-size:14px;min-height:40px;padding:7px 12px;max-width:60vw}
 .touch .act.main{font-size:16px;max-width:66vw}
 @media(max-width:640px){#intro{padding:12px 14px;gap:7px}#intro ol,#intro>p:not(.small){display:none}#intro h1{font-size:19px}#intro .big{min-height:46px;font-size:18px}#bDressIntro{min-height:38px;font-size:14px}}
+/* 같이 놀기 · 말풍선 채팅 */
+.chip.net .ndot{width:9px;height:9px;border-radius:50%;background:#b9b3a8;display:inline-block;flex:none}
+.chip.net.live .ndot{background:#2fbf71;box-shadow:0 0 0 3px rgba(47,191,113,.25)}
+.chip.net.conn .ndot{background:#ffb02e}
+#netPanel ul{list-style:none;margin:10px 0 4px;padding:0;display:grid;gap:8px}
+#netPanel li{display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:8px 10px;flex-wrap:wrap}
+#netPanel li.mine{background:#fff0f5}
+#netPanel li .nm{flex:1 1 150px;min-width:0}
+#netPanel li .nm b{display:block;font-family:var(--display);font-weight:400;font-size:17px}
+#netPanel li .nm span{font-size:13px;opacity:.75}
+#netPanel li .ghost.sm{min-height:40px;padding:7px 12px;font-size:14px}
+#netPanel .btns .ghost{font-size:15px}
+#netLink{width:100%;font-size:14px;padding:9px 10px;border-radius:10px;border:1px solid rgba(43,42,51,.22);margin-top:8px;background:#fff}
+#talk{left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(600px,calc(100vw - 250px));background:rgba(255,246,230,.97);border-radius:18px;padding:10px;box-shadow:0 5px 0 rgba(43,42,51,.18);display:grid;gap:8px;z-index:6}
+#talkLog{display:grid;gap:3px;font-size:14px;max-height:96px;overflow:auto}
+#talkLog .tl b,#chatFeed .cf b{font-family:var(--display);font-weight:400;color:#1f8a5b;margin-right:2px}
+#talkLog .tl.mine b,#chatFeed .cf.mine b{color:#e2557f}
+#talkF{display:flex;gap:6px}
+#talkIn{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:2px solid rgba(43,42,51,.16);background:#fff;min-height:46px}
+#talkIn:focus{outline:none;border-color:#2fbf71}
+#talkF .big{min-height:46px;padding:8px 16px;font-size:16px}
+#talkQ{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+#talkQ button{flex:none;background:#fff;border-radius:999px;padding:8px 12px;font-size:14px;min-height:40px;box-shadow:0 2px 0 rgba(43,42,51,.14)}
+#talkX{min-height:46px;padding:8px 12px;font-size:15px}
+#chatFeed{left:12px;bottom:76px;display:grid;gap:5px;pointer-events:none;max-width:min(360px,60vw)}
+#chatFeed .cf{background:rgba(255,255,255,.94);border-radius:12px;padding:5px 10px;font-size:14px;box-shadow:0 2px 0 rgba(43,42,51,.14);transition:opacity .5s}
+#chatFeed .cf.out{opacity:0}
+.touch #chatFeed{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 150px);font-size:13px}
+.touch #talk{top:calc(max(10px,env(safe-area-inset-top)) + 98px);bottom:auto;left:10px;right:10px;width:auto;transform:none}
+.pre #talk,.pre #chatFeed,.pre #bTalk,.talking #keys{display:none!important}
+.touch #topbar:not(.open) #bNet{display:none}
+#talkN{font-style:normal;background:#2fbf71;color:#fff;border-radius:99px;font-size:13px;padding:1px 8px;margin-left:2px}
+#talkFam{justify-self:start;min-height:40px;font-size:14px;padding:7px 12px}
+@media(max-width:900px){#talk{width:calc(100vw - 24px)}}
 </style>
 </head>
 <body>
@@ -257,6 +294,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 <div id="topbar" class="hud">
   <span class="chip" aria-label="키즈 코인"><i class="coin"></i><span id="coinN">20</span></span>
   <button class="chip hidden" id="bPager">진동벨</button>
+  <button class="chip net" id="bNet" aria-label="같이 노는 가족"><i class="ndot"></i><span id="netN">연결 중</span></button>
   <button class="chip" id="bHold">아이 손잡기</button> <button class="chip" id="bMore" aria-expanded="false">메뉴</button>
   <button class="chip" id="bFam">가족·꾸미기</button>
   <button class="chip home" id="bHome">집에 가자</button>
@@ -265,7 +303,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 <div id="chal" class="hud hidden" aria-live="polite"></div>
 
 <div id="intro" class="hud">
-  <p class="small">키즈카페인 1호점 · 체험판</p>
+  <p class="small" id="introBranch">키즈카페인 1호점 · 체험판</p>
   <h1>가족이 키즈카페 앞에 도착했어요</h1>
   <ol><li>① 신발장</li><li>② 접수·결제</li><li>③ 안전 수칙</li><li>④ 양말 확인</li><li>⑤ 팔찌</li><li>⑥ 손 소독</li></ol>
   <p>문 바로 앞 입장 카운터에서 직원 3명이 차례로 도와줘요. 아이 체력이 다 떨어져야 집에 갈 수 있어요.</p>
@@ -280,9 +318,25 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 <div id="acts" class="hud">
   <button class="act hidden" id="bQ"><kbd>Q</kbd><span></span></button>
   <button class="act main hidden" id="bE"><kbd>E</kbd><span></span></button>
+  <button class="act" id="bTalk">💬 말하기<i id="talkN" class="hidden"></i></button>
   <button class="act" id="bJump">점프</button>
 </div>
 <div id="chat" class="hud hidden" aria-label="수다 말풍선"></div>
+<div id="chatFeed" class="hud" aria-live="polite"></div>
+<div id="talk" class="hud hidden" role="dialog" aria-label="말풍선으로 말하기">
+  <div id="talkLog" class="hidden"></div>
+  <form id="talkF" autocomplete="off"><input id="talkIn" maxlength="40" placeholder="말풍선으로 보낼 말" enterkeyhint="send" aria-label="보낼 말"><button class="big" type="submit">보내기</button><button class="ghost" type="button" id="talkX">닫기</button></form>
+  <div id="talkQ" aria-label="자주 쓰는 말"></div>
+  <button class="ghost sm" type="button" id="talkFam">👪 같이 노는 가족 보기</button>
+</div>
+<div id="netPanel" class="hud panel hidden" role="dialog" aria-label="같이 노는 가족">
+  <div class="ckhead"><h2>같이 노는 가족</h2><span class="small" id="netWhere"></span></div>
+  <p class="small" id="netNote"></p>
+  <ul id="netList"></ul>
+  <p class="small">말 걸기는 오른쪽 아래 <b>💬 말하기</b>(PC는 Enter)로 해요. 내 말풍선은 같은 지점 가족 모두에게 보여요.</p>
+  <input id="netLink" class="hidden" readonly aria-label="초대 링크">
+  <div class="btns"><button class="ghost" id="netPriv">우리끼리 방 만들기</button><button class="ghost" id="netInvite">친구 가족 초대</button><button class="big" data-close>닫기</button></div>
+</div>
 <div id="phone" class="hud hidden" aria-hidden="true"></div>
 
 <div id="menu" class="hud panel hidden" role="dialog" aria-label="카페 주문">
@@ -1645,18 +1699,18 @@ function setControl(m){if(game.ctrl){game.ctrl.controlled=false;game.ctrl.watchi
 function freeSeat(type,near){let c=seats.filter(s=>s.type===type&&!s.occ);if(!c.length)return null;
   if(type==='cafe'){const cnt=t=>{const n=seats.filter(s=>s.table===t&&s.occ).length;return n>=3?-1:n;};c.sort((a,b)=>(cnt(b.table)-cnt(a.table))||Math.random()-0.5);return c[0];}
   if(near)c.sort((a,b)=>dist(a,near)-dist(b,near));return pick(c.slice(0,2));}
-function buildOthers(){
-  const T=(o)=>o;
-  const defs=[{n:'토끼네',ad:[['mom',{hair:'long',hairC:'#3a2a22',outfit:'cardigan',top:'#ffcf8f',bottom:'#8d93b5'},'cafe'],['dad',{hair:'short',hairC:'#2b201d',top:'#7a9e7e',bottom:'#4b5470',acc:'cap',accC:'#3fa7ff'},'phone']],
+const NPCDEFS=[{n:'토끼네',ad:[['mom',{hair:'long',hairC:'#3a2a22',outfit:'cardigan',top:'#ffcf8f',bottom:'#8d93b5'},'cafe'],['dad',{hair:'short',hairC:'#2b201d',top:'#7a9e7e',bottom:'#4b5470',acc:'cap',accC:'#3fa7ff'},'phone']],
       kids:[['daughter',5,{hair:'ponytail',top:'#9ad1ff',bottom:'#9ad1ff',tie:'#3fa7ff'}],['son',7,{hair:'short',outfit:'tee',top:'#ff8a5b',bottom:'#4f8fd8'}]]},
     {n:'곰돌이네',ad:[['mom',{hair:'bob',hairC:'#2a1f1a',outfit:'tee',top:'#c3e88d',bottom:'#6b6f8a'},'cafe']],kids:[['son',4,{top:'#ffffff',bottom:'#a78bfa',acc:'beanie',accC:'#ffd23f'}]]},
     {n:'하마네',ad:[['dad',{top:'#f5a3c7',bottom:'#3b3f55',acc:'glasses'},'lie'],['mom',{hair:'ponytail',top:'#8ecae6',bottom:'#f4e6d4'},'cafe']],
       kids:[['daughter',2,{top:'#ffe066',bottom:'#ffe066',tie:'#ff8a5b'}],['son',6,{hair:'short',outfit:'tee',top:'#5fd38d',bottom:'#4b5470',acc:'cap',accC:'#ff5f6d'}]]},
     {n:'펭귄네',ad:[['dad',{outfit:'cardigan',top:'#ffb48a',bottom:'#4b5470'},'play']],kids:[['son',9,{hair:'short',outfit:'tee',top:'#3fa7ff',bottom:'#3b3f55'}],['daughter',8,{hair:'long',top:'#c9b6ff',bottom:'#c9b6ff',acc:'headband',accC:'#ff5f8f'}]]},
     {n:'오리네',ad:[['mom',{hair:'bun',hairC:'#2b201d',top:'#ffd9a8',bottom:'#8d93b5'},'watch']],kids:[['son',1,{outfit:'tee',top:'#bfe6ff',bottom:'#bfe6ff'}]]}];
-  for(const d of defs){const f={id:d.n,name:d.n,members:[],coins:99,mine:false,lastEvt:-99};fams.push(f);
+function buildNpcFam(d){const f={id:d.n,name:d.n,members:[],coins:99,mine:false,lastEvt:-99,npc:d};fams.push(f);
     for(const [r,look,pref] of d.ad){const m=makeMember(f,r,{look,tag:d.n,pref,band:true,bandC:pick(['#ff5f8f','#ffd23f','#5fd38d']),x:6,z:3.6});const s=pref!=='watch'&&freeSeat(pref);if(s)sitAt(m,s);}
-    for(const [r,age,look] of d.kids){const p=age<=2?randIn(BABY):pitPoint();makeMember(f,r,{age,look,x:p.x,z:p.z,band:true,bandC:pick(['#ff5f8f','#ffd23f','#5fd38d'])});}}}
+    for(const [r,age,look] of d.kids){const p=age<=2?randIn(BABY):pitPoint();makeMember(f,r,{age,look,x:p.x,z:p.z,band:true,bandC:pick(['#ff5f8f','#ffd23f','#5fd38d'])});}return f;}
+function buildOthers(){for(const d of NPCDEFS)buildNpcFam(d);}
+function removeFam(f){for(const m of [...f.members])removeMember(m);const i=fams.indexOf(f);if(i>=0)fams.splice(i,1);}
 
 /* ---------- 이동·충돌 ---------- */
 function resolve(p,r){
@@ -2066,8 +2120,7 @@ function brickTick(dt){if(!BR.cv)return;if(BR.on){if($('#brick').classList.conta
 // 꼬마기차: 계단 → 플랫폼 대기 → 객차 탑승 → 한 바퀴 → 계단으로 내려오기
 function trainAt(k){const u=((TR.u-k*0.8/TR.L)%1+1)%1,q=TCURVE.getPointAt(u),t=TCURVE.getTangentAt(u);return {x:q.x,z:q.z,tx:t.x,tz:t.z,yaw:Math.atan2(t.x,t.z)};}
 function seatAt(i){const k=1+Math.floor(i/2),sd=i%2?1:-1,a=trainAt(k);return {x:a.x-a.tz*0.14*sd,z:a.z+a.tx*0.14*sd,yaw:a.yaw};}
-function trainTick(dt){const T=TR;if(T.phase==='board'){T.t+=dt;if(T.t>=8){T.phase='run';T.dist=0;say(TSTAFF,'출발합니다~ 칙칙폭폭!',2.4);}}
-  else{T.dist+=T.sp*dt;T.u=(T.ust+T.dist/T.L)%1;if(T.dist>=T.L){T.phase='board';T.t=0;T.lap++;T.u=T.ust;say(TSTAFF,'꼬마기차 도착했어요~ 천천히 내리세요',2.6);}}}
+function trainTick(dt){const T=TR;if(!(T.L>0))return;const wall=Date.now()/1000;if(T.clk==null)T.clk=wall;T.clk+=dt;if(NET.status==='on'){const d=wall-T.clk;if(Math.abs(d)>1.5)T.clk=wall;else T.clk+=d*Math.min(1,dt*0.8);}const cyc=8+T.L/T.sp,lap=Math.floor(T.clk/cyc),ph=T.clk-lap*cyc,was=T.phase;T.lap=lap;if(ph<8){T.phase='board';T.t=ph;T.dist=0;T.u=T.ust;}else{T.phase='run';T.dist=(ph-8)*T.sp;T.u=(T.ust+T.dist/T.L)%1;}if(was!==T.phase&&game.checked&&!game.ended)say(TSTAFF,T.phase==='run'?'출발합니다~ 칙칙폭폭!':'꼬마기차 도착했어요~ 천천히 내리세요',T.phase==='run'?2.4:2.6);}  // 모든 기기가 같은 시계로 돌아서 다른 가족과 같은 기차를 타요
 defRide('train',{name:'꼬마기차',adult:1,minAge:2,cap:6,dur:999,entry:()=>TSTAIR,drainPS:0.05,happy:12,
   start(m,i){m.st.tr='up';m.st.t0=0;m.st.dur=9999;},
   step(m,t,dt,i){const s2=m.st,P=TPLAT,wz=0.5+(i%3)*0.6;
@@ -2102,7 +2155,7 @@ function plushToy(kind,sc=1){const g=new THREE.Group();const col={bunny:'#ffd1e3
   if(kind==='bunny'){S(0.022,col,-0.03,0.25,0,0.8,2.4,0.6);S(0.022,col,0.03,0.25,0,0.8,2.4,0.6);}else if(kind==='bear'||kind==='cat'){S(0.022,col,-0.045,0.225,0);S(0.022,col,0.045,0.225,0);}else S(0.02,'#ff9f43',0,0.16,0.065,1,0.6,1);
   S(0.009,'#2b2a33',-0.024,0.18,0.062);S(0.009,'#2b2a33',0.024,0.18,0.062);S(0.012,'#ff9fb3',-0.04,0.155,0.055,1,0.6,0.5);S(0.012,'#ff9fb3',0.04,0.155,0.055,1,0.6,0.5);
   g.scale.setScalar(sc);g.userData.kind=kind;return g;}
-function givePlush(k,kind){if(k.plush){k.c.root.remove(k.plush);}const g=plushToy(kind,1.25);g.position.set(-0.05,0.42,0.22);k.c.root.add(g);k.plush=g;k.happy=Math.min(100,k.happy+20);say(k,'인형이다!! 고마워~ 꼭 안고 다닐래',2.6);}
+function givePlush(k,kind){if(k.plush){k.c.root.remove(k.plush);}k.plushKind=kind;const g=plushToy(kind,1.25);g.position.set(-0.05,0.42,0.22);k.c.root.add(g);k.plush=g;k.happy=Math.min(100,k.happy+20);say(k,'인형이다!! 고마워~ 꼭 안고 다닐래',2.6);}
 // 모자(요리사·소방관) · 풍선
 function hat(m,kind){const P=m.c.P;P.hats=P.hats||{};for(const k in P.hats)P.hats[k].visible=false;if(!kind)return;let h=P.hats[kind];
   if(!h){const R=m.kid?0.5:0.44;h=new THREE.Group();
@@ -2911,7 +2964,7 @@ function toggleHold(){const m=game.ctrl;if(!m||m.kid||!game.inside){toast(m&&m.k
   if(held.length){if(inPool(m.pos)||held.some(k=>k.swim&&k.wet)){toast('물에 젖은 아이는 타월로 닦고 옷 갈아입힌 뒤 풀어 줘요',true);return;}for(const k of held){k.holdTo=null;k.state='free';k.actT=0;say(k,'놀러 간다~!',1.4);}toast('아이들을 풀어 줬어요',true);}else gatherKids(m);holdChip();}
 function holdChip(){const m=game.ctrl,b=$('#bHold');if(!b)return;const on=m&&!m.kid&&heldKids(m).length;b.textContent=on?'손 놓기 '+heldKids(m).length:'아이 손잡기';b.classList.toggle('on',!!on);}
 const GRADES=[[85,'완벽한 주말'],[70,'꽤 괜찮은 주말'],[50,'버텨 낸 주말'],[0,'다음엔 커피부터']];
-function endGame(){game.ended=true;closePanels();closeChat();document.body.classList.add('pre');
+function endGame(){game.ended=true;closePanels();closeChat();closeTalk();netLeave();document.body.classList.add('pre');
   const kids=kidsOf(me),ads=adultsOf(me);const kh=kids.reduce((a,k)=>a+k.happy,0)/Math.max(1,kids.length),as=ads.length?ads.reduce((a,k)=>a+k.stamina,0)/ads.length:50;
   const st=game.stats;const score=Math.round(clamp(kh*0.6+as*0.4+Math.min(10,st.solved),0,100));const grade=GRADES.find(g=>score>=g[0])[1];
   $('#dScore').textContent=score;$('#dGrade').textContent=grade;
@@ -3070,10 +3123,10 @@ $('#famApply').onclick=()=>{cfg=draft;store.set('shimnol_family',cfg);const c=ga
   const at=nearFree(...cellOf(p))?p:START;buildMyFamily(at);closePanels();toast('우리 가족을 바꿨어요',true);};
 $('#bFam').onclick=openFam;
 $('#bMore').onclick=()=>{const t=$('#topbar'),o=t.classList.toggle('open');$('#bMore').setAttribute('aria-expanded',o);$('#bMore').textContent=o?'닫기':'메뉴';};
-for(const id of ['#bFam','#bHome'])$(id).addEventListener('click',()=>{$('#topbar').classList.remove('open');$('#bMore').textContent='메뉴';$('#bMore').setAttribute('aria-expanded','false');});
+for(const id of ['#bFam','#bHome','#bNet'])$(id).addEventListener('click',()=>{$('#topbar').classList.remove('open');$('#bMore').textContent='메뉴';$('#bMore').setAttribute('aria-expanded','false');});
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closePanels);
-function anyPanel(){return ['#menu','#care','#mole','#brick','#pc','#famPanel','#diary','#ck'].some(s=>!$(s).classList.contains('hidden'));}
-function closePanels(){['#menu','#care','#mole','#brick','#pc','#famPanel','#ck'].forEach(s=>$(s).classList.add('hidden'));}
+function anyPanel(){return ['#menu','#care','#mole','#brick','#pc','#famPanel','#diary','#ck','#netPanel'].some(s=>!$(s).classList.contains('hidden'));}
+function closePanels(){['#menu','#care','#mole','#brick','#pc','#famPanel','#ck','#netPanel'].forEach(s=>$(s).classList.add('hidden'));}
 
 /* ---------- HUD ---------- */
 const famEl=$('#fam');
@@ -3109,13 +3162,13 @@ function phoneTick(dt){const m=game.ctrl,on=m&&m.seat&&m.seat.type==='phone';con
 const v3=new THREE.Vector3();const edges=new Map();
 const _lp=new THREE.Vector3();
 function placeLabels(){const W=innerWidth,H=innerHeight;
-  for(const m of all.concat(staffs)){const mine=m.fam&&m.fam.mine;const lying=['lie','sleep','tantrum'].includes(m.pose),crys=m.pose==='crysit';
+  for(const m of all.concat(staffs,NET.list)){const mine=m.fam&&m.fam.mine;const lying=['lie','sleep','tantrum'].includes(m.pose),crys=m.pose==='crysit';
     const hy=lying?0.75*Math.max(m.scale,0.6):crys?m.height*0.75:m.height;const rp=m.c.root.position;_lp.set(WX(rp.x),rp.y,WZ(rp.z));v3.set(_lp.x,rp.y+hy+0.12,_lp.z);v3.project(camera);
     const vis=v3.z<1&&Math.abs(v3.x)<1.05&&Math.abs(v3.y)<1.05;const x=(v3.x*0.5+0.5)*W,y=(-v3.y*0.5+0.5)*H;
-    const far=!mine&&(coarse&&!m.staff||camera.position.distanceTo(_lp)>(m.staff?16:22));
+    const cd=camera.position.distanceTo(_lp),chat=!!m.chatTxt&&m.bub===m.chatTxt,far=!mine&&(chat?cd>34:m.remote?cd>(coarse?15:24):(coarse&&!m.staff||cd>(m.staff?16:22)));
     if(m.tagOn){m.tag.style.visibility=vis&&!far?'visible':'hidden';m.tag.style.transform=`translate(-50%,-100%) translate(${x|0}px,${y|0}px)`;}
     const showB=m.bubT>0&&m.bub&&vis&&!(far&&!(m.kid&&needsAttn(m))&&!m.staff);
-    if(showB){if(m._b!==m.bub){m.bubEl.textContent=m.bub;m._b=m.bub;}m.bubEl.style.display='block';m.bubEl.classList.toggle('alert',!!mine&&m.kid&&needsAttn(m));const bx=clamp(x,Math.min(130,W/2),Math.max(W-130,W/2));m.bubEl.style.transform=`translate(-50%,-100%) translate(${bx|0}px,${(y-(m.tagOn?24:4))|0}px)`;}
+    if(showB){if(m._b!==m.bub){m.bubEl.textContent=m.bub;m._b=m.bub;}m.bubEl.style.display='block';m.bubEl.classList.toggle('alert',!!mine&&m.kid&&needsAttn(m));m.bubEl.classList.toggle('chat',chat);const bx=clamp(x,Math.min(130,W/2),Math.max(W-130,W/2));m.bubEl.style.transform=`translate(-50%,-100%) translate(${bx|0}px,${(y-(m.tagOn?24:4))|0}px)`;}
     else if(m.bubEl.style.display!=='none')m.bubEl.style.display='none';
     if(mine&&m.kid){let e=edges.get(m);if(!e){e=document.createElement('div');e.className='edge';e.innerHTML='<span></span><s></s>';labels.appendChild(e);edges.set(m,e);}
       const need=needsAttn(m)&&!m.controlled&&!vis;
@@ -3253,7 +3306,7 @@ function updateCamera(dt){const p=game.ctrl;if(!p)return;let r=p.c.root.position
 
 /* ---------- 넓은 맵 그리기 ---------- */
 const _wv=new THREE.Vector3(),_wb=new THREE.Box3(),_wm=new THREE.Matrix4(),warpUndo=[],warpInst=[];let warpReady=false,warpF=0;
-function warpInit(){scene.updateMatrixWorld(true);const chars=new Set(all.concat(staffs).map(m=>m.c.root)),L=[];
+function warpInit(){scene.updateMatrixWorld(true);const chars=new Set(all.concat(staffs,NET.list).map(m=>m.c.root)),L=[];
   for(const top of scene.children){if(chars.has(top))continue;
     top.traverse(o=>{if(!(o.isMesh||o.isLine||o.isPoints))return;if(o.isInstancedMesh){o.frustumCulled=false;return;}
       const g=o.geometry;if(!g||!g.attributes||!g.attributes.position)return;if(!g.boundingBox)g.computeBoundingBox();
@@ -3303,7 +3356,7 @@ function step(dt){
   const p=game.ctrl;
   const inCare=m=>game.care&&(game.care.a===m||game.care.kids.includes(m));
   if(!game.ended&&p&&!(game.photo&&game.photo.who.includes(p))&&!inCare(p)&&!(game.claw&&game.claw.m===p)&&!(MOLE.on&&MOLE.who===p)&&!(game.hoop&&game.hoop.m===p)&&!(BR.on&&BR.who===p))updatePlayer(p,dt);
-  doorTick();photoTick(dt);bowlTick(dt);careTick(dt);clawTick(dt);hoopTick(dt);roadTick(dt);pcTick();washTick(dt);pagerTick(dt);tableFoodTick();if(game.checked&&!game.ended){trainTick(dt);showTick(dt);}
+  doorTick();photoTick(dt);bowlTick(dt);careTick(dt);clawTick(dt);hoopTick(dt);roadTick(dt);pcTick();washTick(dt);pagerTick(dt);tableFoodTick();trainTick(dt);if(game.checked&&!game.ended)showTick(dt);
   const lu=lineupOn();
   for(const m of [...all]){if((game.photo&&game.photo.who.includes(m))||inCare(m))continue;if(lu&&m.fam===me){lineupPose(m);continue;}if(m===p){if(!m.kid)adultRest(m,dt);continue;}
     if(m.kid)kidAI(m,dt);else{adultAI(m,dt);adultRest(m,dt);}
@@ -3312,15 +3365,242 @@ function step(dt){
   for(const m of all)m.bubT-=dt;for(const s of staffs)s.bubT-=dt;}
 let last=performance.now(),hudT=0;
 function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;const t=now/1000;
-  step(dt);
-  for(const m of all)syncMesh(m,dt,t);for(const s of staffs)syncMesh(s,dt,t);
+  step(dt);netTick(dt);
+  for(const m of all)syncMesh(m,dt,t);for(const s of staffs)syncMesh(s,dt,t);remoteSync(dt,t);
   animWorld(t,dt);updateCamera(dt);renderWorld();placeLabels();pvTick(dt,t);moleTick(dt);brickTick(dt);
   hudT-=dt;if(hudT<=0){hudT=0.2;updateHUD();refreshActs();clockTick();}
   if(game.chal&&!game.chal.done){const c=game.chal;$('#chal').textContent=`정글짐 챌린지 ${(game.t-c.t0).toFixed(1)}초`+(c.top?' · 꼭대기 통과':'')+(c.racer?` · ${c.racer.name} ${c.kidT!=null?c.kidT.toFixed(1)+'초 도착':'달리는 중'}`:'');}
   toastTick(dt);phoneTick(dt);requestAnimationFrame(frame);}
 
-parkCart();parkStroller();buildGrid();buildOthers();buildMyFamily(START);
-if(location.hash==='#debug')window.__kc={THREE,scene,renderer,camera,obs,navGrid:()=>grid,cellOf,buildGrid,WARP,seats:typeof seats!=='undefined'?seats:null,game,all,me,staffs,release,shoesOff,openCheckin,quickCheckin,sanitizeAndGo,enterInside,goHome,step,seats,cam,RIDES,route,candidates:()=>candidates(game.ctrl),doAction,setControl,kidsOf,openFam,setTab,endGame,ck,renderCk,startChal,fireCannon,stackBlocks,blowBubbles,ACT,D1,D2,D3,TUBE_IN,GYM_START,CANNONS,bowl,familyPhoto,THROW,PHOTO,CLANES,BOUNCE,startCare,gatherKids,SHOP,TOY,DESKS,COOK_ST,SK,FIRE,giveBalloon,TR,SHOW,SHOWSEATS,TSTAIR,trainAt,MENU,placeOrder,renderMenu,openMenu,PICKUP,CLAWS,MOLEM,MOLE,startClaw,clawDrop,TABLES,HOOPSEAT:()=>HOOPSEAT,startHoop,hoopShoot,BR,startBrick,endBrick,brickTick,RD,roadAt,stopDrive,pcSeats,openPC,PCGAMES,WASH,WSLOT,washBurst,careActions,NURSE_IN,TOILET_IN,CH_IN,SH_IN,TOWEL,BOOTHS,startNeed,BB,SUPER,SPIR:()=>SPIR,giveCoffee,startPour,COFFEE_SPOT,route:route,burstBalls,splash,WPS,WPX,rivAt,TORN:()=>TORN,camBtn,NJ,roomOf,RAFTC:()=>RAFTC,inWP,inDeep,setSwim,playTogether,ROLEPLAY,pullFamilyIn,gearOn};
+/* ---------- 같이 놀기(실시간 멀티플레이) · 말풍선 채팅 ----------
+   공개 사이트(kidscaffeine.vercel.app)에서는 Supabase Realtime, Claude 안에서는 Claude의 room으로 연결해요.
+   우리 가족 움직임은 우리 기기가 정해서 보내고, 다른 가족은 받은 대로 그려요(초당 약 3번 · 0.45초 늦게 부드럽게).
+   한 지점(방)에 최대 6가족. 꽉 차면 다음 지점으로. 진짜 가족이 들어오면 그만큼 가상 가족이 집에 가요.
+   글은 40자까지, 욕·링크·전화번호는 막고, 다른 가족 말은 언제든 가릴 수 있어요. */
+const FAMN=['다람쥐네','고양이네','강아지네','여우네','사슴네','코알라네','판다네','수달네','고슴도치네','햄스터네','기린네','돌고래네','부엉이네','너구리네','알파카네','사자네','호랑이네','코끼리네','거북이네','꿀벌네','물개네','병아리네','고래네','참새네'];
+const NPOSES=new Set(['stand','walk','jumpup','sit','eat','phone','massage','lie','sleep','tantrum','crysit','carried','sleepc','carry','hold','cling','climb','hang','slide','tug','cheer','watch','fish','dig','work','change','swim','towel','crawl','peek','rock','rockBig','shoot','scrub','wipe','type','draw','feed','shower','v','v2','pour','balance','float']);
+const PLUSHK=['bunny','bear','chick','cat'],HEXC=/^#[0-9a-fA-F]{6}$/,NID=/^[0-9a-f-]{36}$/;
+const NBAD=['시발','씨발','씨바','씨빨','ㅅㅂ','ㅆㅂ','병신','븅신','ㅂㅅ','좆','존나','ㅈㄴ','개새','새끼','섹스','썅','미친놈','미친년','지랄','ㅈㄹ','닥쳐','엿먹','애미','느금','보지','자지','걸레','창녀','등신','염병','개년','개놈','꺼져','죽어','죽일','fuck','fuk','shit','bitch','sex','porn','dick','pussy','asshole','nigg','fag','cunt','bastard'];
+const chatBad=t=>{const f=(t||'').toLowerCase().replace(/[^가-힣ㄱ-ㅎㅏ-ㅣa-z]/g,'');return NBAD.some(w=>f.includes(w));};
+const chatPriv=t=>/https?:|www\.|\.(com|net|kr|io|me|ly|gg)\b|open\.kakao|t\.me/i.test(t)||/\d[\d\s-]{8,}\d/.test(t);
+const cleanTxt=s=>typeof s==='string'?s.replace(/[\u0000-\u001f\u007f-\u009f­​-‏‪-‮⁠-⁤﻿]/g,'').replace(/\s+/g,' ').trim().slice(0,40):'';
+const nn=v=>typeof v==='number'&&isFinite(v)?v:0,rn2=v=>Math.round(v*100)/100;
+const SB_CFG={url:'https://tozyoprymcvznkeqmrqp.supabase.co',key:'sb_publishable_7FGPTjvPHWj-oF_EiiSjcg_MI63-mqE',lib:'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'};
+const SITE='https://kidscaffeine.vercel.app/';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const NET={mode:'',T:null,status:'off',gen:0,branch:1,want:1,priv:'',id:'',nameIdx:0,fams:new Map(),list:[],iv:0,infoJS:'',needInfo:true,lastInfo:0,lastSend:0,lastJS:'',joinedAt:0,greeted:false,
+  tick:0,npcWait:0,npcAdd:0,delay:450,chatSeq:0,chat:null,chatAt:0,lastSay:0,log:[],mute:new Set(),retryT:0,sb:null,sbTried:false};
+let KTPL=[];
+function newId(){let h='';try{h=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');}catch(e){for(let i=0;i<32;i++)h+=Math.floor(Math.random()*16).toString(16);}
+  return `${h.slice(0,8)}-${h.slice(8,12)}-4${h.slice(13,16)}-${'89ab'[parseInt(h[16],16)&3]}${h.slice(17,20)}-${h.slice(20,32)}`;}
+const branchLabel=()=>NET.priv?'우리끼리 방':NET.branch+'호점';
+function famLabel(F){const n=FAMN[F.nameIdx]||'이웃네';let same=0;if(n===FAMN[NET.nameIdx])same++;for(const G of NET.fams.values()){if(G===F)break;if(G.members.length&&G.nameIdx===F.nameIdx)same++;}return same?n+' '+(same+1):n;}
+function famDesc(F){const A=F.members.filter(m=>!m.kid),K=F.members.filter(m=>m.kid);return A.map(m=>ROLE[m.role].l).join('·')+(K.length?' · 아이 '+K.map(k=>k.age+'살').join('·'):'');}
+function zoneOf(p){if(p.z>HZ-0.2)return '입구 앞';if(p.x>EX-0.5||inRect(p,{x0:31.5,x1:60,z0:-30,z1:12}))return '워터파크';if(inRect(p,POOL,0.6))return '수영장';if(inRect(p,CHROOM)||inRect(p,SHROOM))return '탈의실';
+  if(p.x>22.3)return '물놀이존';if(inRect(p,PIT))return '볼풀';if(inRect(p,BABY))return '아기 놀이존';if(inRect(p,TRAMP))return '트램폴린';if(inRect(p,TOWNZ))return '역할놀이 마을';if(inRect(p,LOUNGE))return '아빠 쉼터';
+  if(p.x<-12&&p.z<-3)return '카페';if(p.z<-9.5&&p.x<1)return '정글짐';return '놀이터';}
+/* --- 우리 가족 보내기 --- */
+const LOOKK=['hair','hairC','skin','outfit','top','bottom','shoe','acc','accC','swim','tie','eyes'];
+function myInfo(){return {n:NET.nameIdx,mem:me.members.map(m=>{const P=m.c.P,L={};for(const k of LOOKK)if(m.look[k]!=null)L[k]=m.look[k];
+  return [m.role,m.age|0,L,P.band.visible?'#'+P.bandM.color.getHexString():'',m.swim?(m.feetWas||'sock'):m.feet,m.sockC||'#ffffff'];})};}
+function encMine(){return me.members.map(m=>{const P=m.c.P,R=m.c.root.position;let f=0;
+  if(P.tube.visible)f|=1;if(P.towel.visible)f|=2;if(m.swim)f|=4;if(P.cup&&P.cup.visible)f|=8;if(m.sipT>0)f|=16;if(m.crying||m.pose==='tantrum'||m.pose==='crysit')f|=32;if(m.holdSide>0)f|=64;if(m.joyT>0)f|=128;if(m.balloon)f|=256;if(P.band.visible)f|=512;
+  let hk=0;if(P.hats)for(const q in P.hats)if(P.hats[q].visible)hk=q;
+  const b=m.bubT>0&&m.bub?String(m.bub).slice(0,40):0;let kt=0;
+  if(m.resRide&&m.resRide.r.id==='kart'){const c=RD.cars[m.resRide.i];if(c&&c.phase!=='park')kt=[c.i,rn2(c.g.position.x),rn2(c.g.position.y),rn2(c.g.position.z),rn2(c.g.rotation.y)];}
+  return [rn2(R.x),rn2(R.y),rn2(R.z),rn2(m.yaw),m.pose,Math.round(m.moveSpeed*10)/10,f,m.seat?seats.indexOf(m.seat):-1,b,b?Math.ceil(m.bubT*2)/2:0,hk,m.plush?(m.plushKind||'bear'):0,kt,m.resRide&&m.resRide.r.id==='train'&&m.st.tr==='seat'?m.resRide.i:-1];});}
+function netSend(now){const T=NET.T;if(!T||NET.status!=='on'||game.ended)return;const gap=NET.mode==='claude'?500:T.others()<=2?330:500;if(now-NET.lastSend<gap)return;
+  const core={v:1,iv:NET.iv,c:Math.max(0,me.members.indexOf(game.ctrl)),g:game.inside?1:0,m:encMine()};
+  if(NET.chat&&now-NET.chatAt<9000)core.ch=NET.chat;
+  const js=JSON.stringify(core),infoDue=T.alwaysInfo||NET.needInfo||now-NET.lastInfo>6000;
+  if(js===NET.lastJS&&!infoDue&&now-NET.lastSend<2500)return;
+  if(infoDue){core.i=JSON.parse(NET.infoJS||'null');NET.lastInfo=now;NET.needInfo=false;}
+  core.t=Math.round(now);T.send(core);NET.lastSend=now;NET.lastJS=js;}
+/* --- 다른 가족 받기 --- */
+function cleanLook(l){const o={};if(!l||typeof l!=='object')return o;const en={hair:HAIRS.map(h=>h[0]),outfit:OUTFITS.map(h=>h[0]),acc:ACCS.map(h=>h[0]),eyes:EYES.map(h=>h[0])};
+  for(const k of LOOKK){const v=l[k];if(typeof v!=='string')continue;if(en[k]?en[k].includes(v):HEXC.test(v))o[k]=v;}return o;}
+function cleanInfo(i){if(!i||typeof i!=='object'||!Array.isArray(i.mem)||!i.mem.length||i.mem.length>8)return null;const mem=[];
+  for(const a of i.mem){if(!Array.isArray(a)||typeof a[0]!=='string'||!ROLE.hasOwnProperty(a[0]))return null;const kid=!!ROLE[a[0]].kid;
+    mem.push({r:a[0],a:kid?clamp(Math.round(nn(a[1])),0,16):35,l:cleanLook(a[2]),b:HEXC.test(a[3])?a[3]:'',f:['shoe','sock','bare'].includes(a[4])?a[4]:'sock',s:HEXC.test(a[5])?a[5]:'#ffffff'});}
+  if(!mem.some(m=>!ROLE[m.r].kid))return null;return {n:clamp(Math.round(nn(i.n)),0,FAMN.length-1),mem};}
+function decM(a){if(!Array.isArray(a))return null;let kt=null;
+  if(Array.isArray(a[12])){const k=a[12],ci=Math.round(nn(k[0]));if(ci>=0&&ci<KTPL.length)kt={i:ci,x:clamp(nn(k[1]),-30,60),y:clamp(nn(k[2]),-1,6),z:clamp(nn(k[3]),-30,30),yaw:nn(k[4])};}
+  let bub=typeof a[8]==='string'?cleanTxt(a[8]):'';if(bub&&(chatBad(bub)||chatPriv(bub)))bub='';
+  return {x:clamp(nn(a[0]),-30,60),y:clamp(nn(a[1]),-3,12),z:clamp(nn(a[2]),-30,30),yaw:clamp(nn(a[3]),-1e4,1e4),pose:typeof a[4]==='string'&&NPOSES.has(a[4])?a[4]:'stand',mv:clamp(nn(a[5]),0,8),f:Math.round(clamp(nn(a[6]),0,4095)),
+    seat:Number.isInteger(a[7])&&a[7]>=0&&a[7]<seats.length?a[7]:-1,bub,bt:clamp(nn(a[9]),0,12),hat:a[10]==='chef'||a[10]==='fire'?a[10]:'',pl:PLUSHK.includes(a[11])?a[11]:'',kt,ts:Number.isInteger(a[13])&&a[13]>=0&&a[13]<RIDES.train.cap?a[13]:-1};}
+function famFor(k){let F=NET.fams.get(k);if(!F){const used=new Set([...NET.fams.values()].map(G=>G.slot));let sl=1;while(used.has(sl))sl++;F={key:k,slot:sl,ox:(sl%2?1:-1)*2.6*Math.ceil(sl/2),members:[],buf:[],infoJS:'',nameIdx:0,ctrl:0,off:null,lastT:0,heard:performance.now(),told:false,inside:0,chatSeq:-1};NET.fams.set(k,F);}return F;}
+function mkRemote(F,d,j){const kid=!!ROLE[d.r].kid,look=lookOf(d.r,d.l),scale=kid?kidScale(d.a):1;
+  const c=makeChar({kid,scale,look,fv:fvFor(d.r,look),band:!!d.b,bandC:d.b||'#ff5f8f'});c.root.visible=false;
+  const m={id:++uid,remote:true,fam:F,j,role:d.r,kid,age:d.a,name:ROLE[d.r].l,look,scale,c,pos:new THREE.Vector3(),rp:new THREE.Vector3(),yaw:0,pose:'stand',moveSpeed:0,state:'remote',st:{},bub:'',bubT:0,
+    blinkT:rnd(1,4),height:c.top*scale,feet:d.f,sockC:d.s,controlled:false,coffee:null,sipT:0,cupSide:'R',holdSide:-1,crying:false,joyT:0,seen:false,gSeat:-1,hatK:'',plK:'',kart:null,kartI:-1,_rb:'',chatTxt:''};
+  applyFeet(m);m.tag=document.createElement('div');m.tag.className='tag live';m.tag.style.visibility='hidden';labels.appendChild(m.tag);
+  m.bubEl=document.createElement('div');m.bubEl.className='bub';labels.appendChild(m.bubEl);return m;}
+function freeRemote(m){if(m.gSeat>=0&&seats[m.gSeat]&&seats[m.gSeat].occ===m)seats[m.gSeat].occ=null;for(const s of seats)if(s.occ===m)s.occ=null;
+  if(m.kart)scene.remove(m.kart);scene.remove(m.c.root);m.tag.remove();m.bubEl.remove();}
+function netList(){NET.list=[...NET.fams.values()].flatMap(F=>F.members);}
+function rebuildFam(F,info){for(const m of F.members)freeRemote(m);F.members=info.mem.map((d,j)=>mkRemote(F,d,j));F.nameIdx=info.n;F.buf.length=0;F.off=null;netList();tagRemote(F);}
+function tagRemote(F){const nm=famLabel(F);F.members.forEach((m,j)=>{const now=j===F.ctrl;m.tagOn=!m.kid||now;m.tag.textContent=nm+' '+m.name;m.tag.classList.toggle('now',now);if(!m.tagOn)m.tag.style.visibility='hidden';});}
+function dropFam(k,say1){const F=NET.fams.get(k);if(!F)return;if(say1&&F.told&&F.members.length&&performance.now()-NET.joinedAt>3500)toast(`${famLabel(F)} 가족이 집에 갔어요`);
+  for(const m of F.members)freeRemote(m);NET.fams.delete(k);netList();netUI(true);}
+function clearFams(){for(const k of [...NET.fams.keys()])dropFam(k,false);}
+function onNetMsg(k,p){if(!p||typeof p!=='object'||p.v!==1||!Array.isArray(p.m)||p.m.length>8)return;const now=performance.now(),F=famFor(k);F.heard=now;
+  if(p.i){const info=cleanInfo(p.i);if(info){const js=JSON.stringify(info);if(js!==F.infoJS){const was=F.members.length;F.infoJS=js;rebuildFam(F,info);if(was)netUI(true);}}}
+  if(!F.members.length||p.m.length!==F.members.length)return;
+  const ms=p.m.map(decM);if(ms.some(x=>!x))return;const c=clamp(Math.round(nn(p.c)),0,F.members.length-1);if(c!==F.ctrl){F.ctrl=c;tagRemote(F);}F.inside=p.g===1?1:0;
+  const t=nn(p.t),d=now-t;if(F.off==null||t<F.lastT-4000){F.off=d;F.buf.length=0;}else if(d<F.off)F.off=d;else F.off+=(d-F.off)*0.03;
+  if(F.buf.length&&t<=F.buf[F.buf.length-1].t)return;
+  if(F.buf.length){const L=F.buf[F.buf.length-1];if(t-L.t>800)F.buf.push({t:t-350,m:L.m});}
+  F.buf.push({t,m:ms});F.lastT=t;if(F.buf.length>14)F.buf.splice(0,F.buf.length-14);
+  if(Array.isArray(p.ch)&&Number.isInteger(p.ch[0])&&p.ch[0]!==F.chatSeq){const seq=p.ch[0],txt=cleanTxt(p.ch[1]),who=clamp(Math.round(nn(p.ch[2])),0,F.members.length-1),fresh=F.chatSeq!==-1||now-NET.joinedAt>2500;F.chatSeq=seq;
+    if(txt&&!chatBad(txt)&&!chatPriv(txt)&&fresh&&!NET.mute.has(k)){const m=F.members[who];m.chatTxt=txt;m.bub=txt;m.bubT=6;m._rb=txt;chatLog(`${famLabel(F)} ${m.name}`,txt,false);}}
+  if(!F.told){F.told=true;if(now-NET.joinedAt>3500){toast(`${famLabel(F)} 가족(${famDesc(F)})이 놀러 왔어요 👋`);}netUI(true);}}
+function remoteBalloon(m){const g=new THREE.Group();const c=['#ff5f6d','#ffd23f','#3fa7ff','#5fd38d','#ff8fd0','#c49bff'][m.id%6];
+  const b=new THREE.Mesh(geo('bal',()=>new THREE.SphereGeometry(0.2,16,12)),mat(c,{roughness:0.25}));b.scale.y=1.18;b.position.y=1.0;g.add(b);
+  const st=new THREE.Mesh(geo('bals',()=>new THREE.CylinderGeometry(0.006,0.006,0.85,4)),mat('#ffffff'));st.position.y=0.45;g.add(st);g.position.set(0.34,0.5,0.08);m.c.root.add(g);m.balloon=g;}
+function applyRemote(m,A,B,k,dt,t){const jump=Math.abs(B.x-A.x)+Math.abs(B.z-A.z)>4||Math.abs(B.y-A.y)>2.5,kk=jump?(k<0.5?0:1):k,D=kk<0.5?A:B,f=D.f,P=m.c.P;
+  m.rp.set(lerp(A.x,B.x,kk),lerp(A.y,B.y,kk),lerp(A.z,B.z,kk));m.yaw=lerpAngle(A.yaw,B.yaw,kk);if(m.rp.z>HZ){m.rp.x+=m.fam.ox*clamp((m.rp.z-HZ)/2.5,0,1);}if(D.ts>=0&&TCURVE){const q=seatAt(D.ts);m.rp.set(q.x,TR.y+0.4-m.c.hip*m.scale,q.z);m.yaw=q.yaw;}m.pos.copy(m.rp);m.pose=D.pose;m.moveSpeed=lerp(A.mv,B.mv,kk);
+  if(!!(f&4)!==!!m.swim)setSwim(m,!!(f&4));
+  m.coffee=(f&8)?1:null;if((f&16)&&!(m.sipT>0))m.sipT=1.6;m.crying=!!(f&32);m.holdSide=(f&64)?1:-1;if(f&128)m.joyT=Math.max(m.joyT||0,0.25);
+  const bal=!!(f&256);if(bal&&!m.balloon)remoteBalloon(m);else if(!bal&&m.balloon){m.c.root.remove(m.balloon);m.balloon=null;}
+  if(D.hat!==m.hatK){m.hatK=D.hat;hat(m,D.hat||null);}
+  if(D.pl!==m.plK){if(m.plush){m.c.root.remove(m.plush);m.plush=null;}m.plK=D.pl;if(D.pl){const g=plushToy(D.pl,1.25);g.position.set(-0.05,0.42,0.22);m.c.root.add(g);m.plush=g;}}
+  if(D.bub&&D.bt>0.05){if(D.bub!==m._rb){m._rb=D.bub;if(!NET.mute.has(m.fam.key)){m.bub=D.bub;m.bubT=D.bt;}}}else if(!D.bub)m._rb='';
+  const si=D.seat;if(m.gSeat>=0&&m.gSeat!==si){const s=seats[m.gSeat];if(s&&s.occ===m)s.occ=null;m.gSeat=-1;}if(si>=0&&m.gSeat!==si&&!seats[si].occ){seats[si].occ=m;m.gSeat=si;}
+  if(D.kt){if(!m.kart||m.kartI!==D.kt.i){if(m.kart)scene.remove(m.kart);m.kart=KTPL[D.kt.i].clone(true);m.kartI=D.kt.i;scene.add(m.kart);}
+    const ka=A.kt||D.kt,kb=B.kt||D.kt;m.kart.position.set(lerp(ka.x,kb.x,kk),lerp(ka.y,kb.y,kk),lerp(ka.z,kb.z,kk));m.kart.rotation.y=lerpAngle(ka.yaw,kb.yaw,kk);}
+  else if(m.kart){scene.remove(m.kart);m.kart=null;m.kartI=-1;}
+  if(!m.seen){m.seen=true;m.c.root.visible=true;}
+  syncMesh(m,dt,t);m.c.root.position.copy(m.rp);P.tube.visible=!!(f&1);P.towel.visible=!!(f&2);P.band.visible=!!(f&512);m.bubT-=dt;}
+function remoteSync(dt,t){const now=performance.now();
+  for(const F of NET.fams.values()){if(!F.members.length||!F.buf.length)continue;const B=F.buf,rt=now-F.off-NET.delay;let a=B[0],b=null;
+    for(let q=0;q<B.length;q++){if(B[q].t<=rt)a=B[q];else{b=B[q];break;}}if(!b||a.t>rt)b=a;
+    const k=b===a?1:clamp((rt-a.t)/(b.t-a.t),0,1),ia=B.indexOf(a);if(ia>1)B.splice(0,ia-1);
+    F.members.forEach((m,j)=>applyRemote(m,a.m[j],b.m[j],k,dt,t));}}
+/* --- 연결: Supabase · Claude room · (시험용) BroadcastChannel --- */
+async function sbClient(){if(NET.sb||NET.sbTried)return NET.sb;NET.sbTried=true;
+  try{const m=await Promise.race([import(SB_CFG.lib),sleep(12000).then(()=>{throw new Error('timeout');})]);
+    NET.sb=m.createClient(SB_CFG.url,SB_CFG.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},realtime:{params:{eventsPerSecond:10}}});}catch(e){NET.sb=null;}return NET.sb;}
+async function sbJoin(topic,H){const sb=await sbClient();if(!sb)return null;const peers=new Set();let closed=false,synced=false;
+  const ch=sb.channel(topic,{config:{presence:{key:NET.id},broadcast:{self:false,ack:false}}});
+  ch.on('presence',{event:'sync'},()=>{let st={};try{st=ch.presenceState()||{};}catch(e){}const ks=new Set(Object.keys(st).filter(k=>k!==NET.id&&NID.test(k)));
+    for(const k of [...peers])if(!ks.has(k)){peers.delete(k);H.leave(k);}for(const k of ks)if(!peers.has(k)){peers.add(k);H.join(k);}synced=true;});
+  ch.on('broadcast',{event:'st'},msg=>{const pl=msg&&msg.payload;if(!pl||typeof pl.k!=='string'||pl.k===NET.id||!NID.test(pl.k)||!pl.p||typeof pl.p!=='object')return;
+    let n=0;try{n=JSON.stringify(pl.p).length;}catch(e){return;}if(n>9000)return;if(!peers.has(pl.k)){peers.add(pl.k);H.join(pl.k);}H.msg(pl.k,pl.p);});
+  const ok=await new Promise(res=>{let done=false;const fin=v=>{if(!done){done=true;clearTimeout(tm);res(v);}},tm=setTimeout(()=>fin(false),10000);
+    ch.subscribe(async s=>{if(s==='SUBSCRIBED'){try{await ch.track({j:Date.now()});}catch(e){}if(done)H.status('on');fin(true);}
+      else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED'){if(!done)fin(false);else if(!closed)H.status(s==='CLOSED'?'closed':'connecting');}});});
+  if(!ok){try{sb.removeChannel(ch);}catch(e){}return null;}
+  for(let i=0;i<20&&!synced;i++)await sleep(100);
+  return {others:()=>peers.size,alwaysInfo:false,send(p){if(closed||!peers.size)return;try{const r=ch.send({type:'broadcast',event:'st',payload:{k:NET.id,p}});if(r&&r.catch)r.catch(()=>{});}catch(e){}},
+    close(){closed=true;try{ch.untrack&&ch.untrack();}catch(e){}try{sb.removeChannel(ch);}catch(e){}}};}
+async function crJoin(name,H){const C=window.claude;if(!C||typeof C.use!=='function')return null;let lobby=null,r=null;try{lobby=await C.use('room');}catch(e){}if(!lobby)return null;
+  try{r=await lobby.join(name);}catch(e){}if(!r)return null;const peers=new Set();let closed=false;
+  try{r.onPeers(ch=>{if(closed)return;for(const p of ch.left||[]){if(peers.delete(p.peer))H.leave(p.peer);}
+    for(const p of ch.peers||[]){if(!p||p.kind!=='viewer'||p.sameTab||typeof p.peer!=='string'||p.peer.length>90)continue;if(!peers.has(p.peer)){peers.add(p.peer);H.join(p.peer);}if(p.presence&&typeof p.presence==='object')H.msg(p.peer,p.presence);}},()=>{if(!closed)H.status('closed');});}catch(e){return null;}
+  try{r.onConnection&&r.onConnection(c=>{if(!closed)H.status(c?'on':'connecting');},()=>{});}catch(e){}
+  await sleep(1500);
+  return {others:()=>peers.size,alwaysInfo:true,send(p){if(closed)return;try{const q=r.presence(p);if(q&&q.catch)q.catch(()=>{});}catch(e){}},close(){closed=true;try{r.leave&&r.leave();}catch(e){}}};}
+async function bcJoin(name,H){if(typeof BroadcastChannel==='undefined')return null;const bc=new BroadcastChannel('kc-'+name),peers=new Map();let closed=false;
+  bc.onmessage=e=>{const d=e.data;if(closed||!d||typeof d.k!=='string'||d.k===NET.id)return;if(d.type==='bye'){if(peers.delete(d.k))H.leave(d.k);return;}
+    if(!peers.has(d.k)){peers.set(d.k,performance.now());H.join(d.k);bc.postMessage({type:'hi',k:NET.id});}peers.set(d.k,performance.now());if(d.type==='st'&&d.p)H.msg(d.k,d.p);};
+  bc.postMessage({type:'hi',k:NET.id});const hb=setInterval(()=>{if(closed)return;bc.postMessage({type:'hi',k:NET.id});const now=performance.now();for(const [k,t] of peers)if(now-t>6000){peers.delete(k);H.leave(k);}},1500);
+  await sleep(700);
+  return {others:()=>peers.size,alwaysInfo:false,send(p){if(!closed&&peers.size)bc.postMessage({type:'st',k:NET.id,p});},close(){closed=true;clearInterval(hb);try{bc.postMessage({type:'bye',k:NET.id});bc.close();}catch(e){}}};}
+async function netConnect(){const gen=++NET.gen;if(NET.T){NET.T.close();NET.T=null;}clearFams();NET.status='connecting';NET.greeted=false;netUI(true);
+  const join=NET.mode==='claude'?crJoin:NET.mode==='bc'?bcJoin:sbJoin;let b=NET.want;
+  for(let tries=0;tries<16;tries++){const topic=NET.priv?'kidscaffeine-r-'+NET.priv:'kidscaffeine-b'+b;
+    const H={join:k=>{if(gen!==NET.gen)return;famFor(k);NET.needInfo=true;NET.lastSend=0;},leave:k=>{if(gen===NET.gen)dropFam(k,true);},msg:(k,p)=>{if(gen===NET.gen)onNetMsg(k,p);},
+      status:s=>{if(gen!==NET.gen)return;if(s==='closed'){NET.status='connecting';netUI(true);clearTimeout(NET.retryT);NET.retryT=setTimeout(()=>{if(gen===NET.gen)netConnect();},3000);}else{NET.status=s;netUI(true);}}};
+    let T=null;try{T=await join(topic,H);}catch(e){T=null;}
+    if(gen!==NET.gen){if(T)T.close();return;}
+    if(!T){NET.status='solo';netUI(true);return;}
+    if(T.others()>(NET.priv?7:5)){T.close();clearFams();if(NET.priv){toast('그 방은 꽉 찼어요 · 공개 지점으로 갈게요',true);NET.priv='';setUrl();}else b++;continue;}
+    NET.T=T;NET.branch=NET.priv?0:b;NET.status='on';NET.needInfo=true;NET.lastSend=0;NET.joinedAt=performance.now();netUI(true);
+    setTimeout(()=>{if(gen!==NET.gen||NET.greeted)return;NET.greeted=true;const n=[...NET.fams.values()].filter(F=>F.members.length).length;
+      toast(n?`${branchLabel()}에 들어왔어요 · 다른 집 ${n}가족이 같이 놀고 있어요 (가족 목록에서 말 걸기)`:`${branchLabel()}에 들어왔어요 · 다른 가족이 오면 실시간으로 보이고 말풍선으로 얘기할 수 있어요`);},2600);
+    return;}
+  NET.status='solo';netUI(true);}
+function netLeave(){NET.gen++;clearTimeout(NET.retryT);if(NET.T){NET.T.close();NET.T=null;}clearFams();NET.status='off';netUI(true);}
+function setUrl(){if(NET.mode!=='sb')return;try{const u=new URL(location.href);u.searchParams.delete('b');u.searchParams.delete('r');if(NET.priv)u.searchParams.set('r',NET.priv);history.replaceState(null,'',u.pathname+u.search+u.hash);}catch(e){}}
+/* --- 가상 가족 수 맞추기: 진짜 가족이 오면 화면 밖 가상 가족부터 집에 가요 --- */
+function offView(m){const rp=m.c.root.position;_lp.set(WX(rp.x),rp.y+0.8,WZ(rp.z));if(camera.position.distanceTo(_lp)>26)return true;v3.copy(_lp).project(camera);return v3.z>1||Math.abs(v3.x)>1.15||Math.abs(v3.y)>1.15;}
+function npcBalance(){const real=[...NET.fams.values()].filter(F=>F.members.length).length,npcs=fams.filter(f=>f.npc),target=Math.max(0,NPCDEFS.length-real);
+  if(npcs.length>target){NET.npcAdd=0;NET.npcWait++;const cand=[...npcs].reverse().find(f=>f.members.every(offView));if(cand||NET.npcWait>15){removeFam(cand||npcs[npcs.length-1]);NET.npcWait=0;}}
+  else if(npcs.length<target){NET.npcWait=0;if(++NET.npcAdd>=10){NET.npcAdd=0;const used=new Set(npcs.map(f=>f.npc)),d=NPCDEFS.find(q=>!used.has(q));if(d)buildNpcFam(d);}}
+  else{NET.npcWait=0;NET.npcAdd=0;}}
+/* --- 말풍선 채팅 --- */
+const TALKQ=['👋 안녕하세요~','같이 놀아요!','아이가 몇 살이에요?',()=>{const k=kidsOf(me);return k.length?`저희 애는 ${k.map(x=>x.age+'살').join('·')}이에요`:'저희는 어른끼리 왔어요';},'여기 진짜 넓네요','커피 한잔 하실래요?','애들 잘 노네요 ㅎㅎ','👍 최고예요','😂 ㅋㅋㅋ','조심히 가세요~'];
+function chatLog(who,txt,mine){NET.log.push({who,txt,mine,at:performance.now()});if(NET.log.length>30)NET.log.shift();renderTalkLog();feedPush(who,txt,mine);}
+function feedPush(who,txt,mine){const el=$('#chatFeed');if(!el||(!$('#talk').classList.contains('hidden')))return;const d=document.createElement('div');d.className='cf'+(mine?' mine':'');const b=document.createElement('b');b.textContent=who;d.append(b,document.createTextNode(' '+txt));el.appendChild(d);
+  while(el.children.length>3)el.firstChild.remove();setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),600);},8500);}
+function renderTalkLog(){const el=$('#talkLog');if(!el)return;el.replaceChildren(...NET.log.slice(-4).map(q=>{const d=document.createElement('div');d.className='tl'+(q.mine?' mine':'');const b=document.createElement('b');b.textContent=q.who;d.append(b,document.createTextNode(' '+q.txt));return d;}));
+  el.classList.toggle('hidden',!NET.log.length);}
+function talkSay(raw){const m=game.ctrl;if(!m)return false;const txt=cleanTxt(raw);if(!txt)return false;
+  if(chatBad(txt)){toast('그 말은 보낼 수 없어요. 고운 말로 바꿔 볼까요?',true);return false;}
+  if(chatPriv(txt)){toast('링크나 전화번호 같은 개인정보는 보낼 수 없어요',true);return false;}
+  const now=performance.now();if(now-NET.lastSay<1200){toast('조금만 천천히 말해요',true);return false;}NET.lastSay=now;
+  say(m,txt,6);m.chatTxt=txt;if(/^👋/.test(txt))m.joyT=1.2;NET.chatSeq++;NET.chat=[NET.chatSeq,txt,Math.max(0,me.members.indexOf(m))];NET.chatAt=now;NET.lastSend=0;
+  chatLog('나 · '+m.name,txt,true);
+  if(NET.status!=='on'||![...NET.fams.values()].some(F=>F.members.length))hintOnce('soloTalk',NET.status==='on'?'지금은 다른 가족이 없어서 말풍선이 나에게만 보여요. 누가 오면 같이 보여요':'지금은 혼자 놀기라서 말풍선이 나에게만 보여요');
+  return true;}
+const HINTS=new Set();function hintOnce(k,t){if(HINTS.has(k))return;HINTS.add(k);toast(t);}
+function openTalk(){closePanels();const el=$('#talk');el.classList.remove('hidden');document.body.classList.add('talking');$('#chatFeed').replaceChildren();renderTalkLog();if(!coarse)setTimeout(()=>$('#talkIn').focus(),30);}
+function closeTalk(){$('#talk').classList.add('hidden');document.body.classList.remove('talking');$('#talkIn').blur();}
+$('#talkQ').innerHTML=TALKQ.map((p,i)=>`<button data-i="${i}">${typeof p==='function'?'우리 애 나이':p}</button>`).join('');
+$('#talkQ').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=TALKQ[+b.dataset.i];if(talkSay(typeof p==='function'?p():p)&&coarse)closeTalk();};
+$('#talkF').onsubmit=e=>{e.preventDefault();const i=$('#talkIn');if(talkSay(i.value)){i.value='';if(coarse)closeTalk();}};
+$('#talkIn').addEventListener('keydown',e=>{if(e.key==='Escape'){closeTalk();e.stopPropagation();}});
+$('#talkX').onclick=closeTalk;$('#talkFam').onclick=()=>openNet();$('#bTalk').onclick=()=>{$('#talk').classList.contains('hidden')?openTalk():closeTalk();};
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('select,input,textarea')||anyPanel())return;if((e.key==='Enter'||e.key==='t'||e.key==='T')&&!e.repeat&&game.ctrl&&!(BR.on||MOLE.on)){e.preventDefault();openTalk();}});
+/* --- 가족 목록 패널 · 칩 --- */
+function netUI(force){NET.uiT=0;const b=$('#bNet');if(!b)return;const n=[...NET.fams.values()].filter(F=>F.members.length).length,on=NET.status==='on';
+  b.classList.toggle('live',on);b.classList.toggle('conn',NET.status==='connecting');
+  {const tn=$('#talkN');tn.textContent=n+1+'가족';tn.classList.toggle('hidden',!(on&&n>0));}
+  $('#netN').textContent=on?(coarse?`${n+1}가족`:`${branchLabel()} · ${n+1}가족`):NET.status==='connecting'?'연결 중':'혼자 놀기';
+  const ib=$('#introBranch');if(ib)ib.textContent=on?(NET.priv?'키즈카페인 · 우리끼리 방':`키즈카페인 ${NET.branch}호점`)+(n?` · 지금 다른 집 ${n}가족이 놀고 있어요`:' · 같이 놀 가족을 기다려요'):'키즈카페인 1호점 · 체험판';
+  if(force&&!$('#netPanel').classList.contains('hidden'))renderNet();}
+function renderNet(){const on=NET.status==='on',F=[...NET.fams.values()].filter(F=>F.members.length);
+  $('#netWhere').textContent=on?branchLabel()+(NET.priv?' · '+NET.priv.toUpperCase():''):'';
+  $('#netNote').textContent=on?(F.length?'같은 지점에 있는 진짜 가족이에요. 머리 위 초록 이름표가 사람이 움직이는 캐릭터예요.':'아직 우리 가족뿐이에요. 다른 가족이 들어오면 여기에 나오고, 말풍선으로 서로 얘기할 수 있어요.')
+    :NET.status==='connecting'?'연결하는 중이에요…':NET.mode==='claude'?'Claude 안에서는 이 페이지를 공유받은 사람끼리만 만나요. 누구나 같이 놀려면 kidscaffeine.vercel.app 에서 열어 주세요.':'지금은 혼자 놀기예요. 인터넷 연결을 확인해 주세요. 다시 연결되면 같은 지점 가족이 보여요.';
+  const ul=$('#netList');ul.replaceChildren();
+  const row=(title,sub,btns,mine)=>{const li=document.createElement('li');if(mine)li.className='mine';const d=document.createElement('div');d.className='nm';const b=document.createElement('b');b.textContent=title;const s=document.createElement('span');s.textContent=sub;d.append(b,s);li.append(d,...btns);ul.appendChild(li);};
+  const btn=(t,f,cls)=>{const x=document.createElement('button');x.className='ghost sm'+(cls?' '+cls:'');x.textContent=t;x.onclick=f;return x;};
+  row(FAMN[NET.nameIdx]+' (우리 가족)',adultsOf(me).map(m=>m.name).join('·')+(kidsOf(me).length?' · 아이 '+kidsOf(me).map(k=>k.age+'살').join('·'):''),[btn('이름 바꾸기',()=>{const used=new Set([...NET.fams.values()].map(G=>G.nameIdx));let i=NET.nameIdx;for(let q=0;q<FAMN.length;q++){i=(i+1)%FAMN.length;if(!used.has(i))break;}NET.nameIdx=i;store.set('kc_fname',i);netInfoCheck();renderNet();netUI();})],true);
+  for(const G of F){const tg=G.members[G.ctrl]||G.members[0],muted=NET.mute.has(G.key);
+    row(famLabel(G),famDesc(G)+' · '+(G.inside?zoneOf(tg.pos):'입장 준비 중'),[btn('찾아가기',()=>goToFam(G)),btn(muted?'말 보기':'말 가리기',()=>{muted?NET.mute.delete(G.key):NET.mute.add(G.key);if(!muted)for(const m of G.members){m.bub='';m.bubT=0;}renderNet();},'mute')]);}
+  $('#netPriv').textContent=NET.priv?'공개 지점으로 돌아가기':'우리끼리 방 만들기';$('#netPriv').classList.toggle('hidden',NET.mode==='claude');
+  $('#netInvite').classList.toggle('hidden',!on&&NET.mode!=='claude');}
+function openNet(){closePanels();closeTalk();renderNet();$('#netPanel').classList.remove('hidden');}
+function goToFam(G){const m=game.ctrl,tg=G.members[G.ctrl]||G.members[0];if(!m||!tg||!tg.seen)return;
+  if(!game.inside){toast('입장한 뒤에 찾아갈 수 있어요',true);return;}if(!G.inside||tg.pos.z>HZ-0.3){toast(`${famLabel(G)} 가족은 아직 입구 쪽에 있어요`,true);return;}
+  if(m.state==='ride'){toast('놀이기구에서 내린 뒤에 갈 수 있어요',true);return;}if(m.seat)standUp(m);
+  m.autoPath=route(m.pos,{x:tg.pos.x+0.6,z:tg.pos.z+0.6});m.autoCb=()=>{m.yaw=Math.atan2(tg.pos.x-m.pos.x,tg.pos.z-m.pos.z);toast(`${famLabel(G)} 가족 옆이에요 · 말하기로 인사해 봐요`,true);};
+  closePanels();toast(`${famLabel(G)} 가족에게 가는 중이에요`,true);}
+async function invite(){const url=NET.mode==='claude'?SITE:SITE+(NET.priv?'?r='+NET.priv:'?b='+NET.branch);
+  const text=NET.priv?'키즈카페인 우리끼리 방에서 같이 놀아요!':`키즈카페인 ${NET.branch}호점에서 같이 놀아요!`;
+  const box=$('#netLink');box.value=url;box.classList.remove('hidden');
+  if(NET.mode!=='claude'&&navigator.share&&coarse){try{await navigator.share({title:'키즈카페인',text,url});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+  try{await navigator.clipboard.writeText(text+' '+url);toast('초대 링크를 복사했어요 · 카톡에 붙여 넣어 보내요',true);}catch(e){box.select();toast('링크를 길게 눌러 복사해 주세요',true);}}
+$('#bNet').onclick=()=>{$('#netPanel').classList.contains('hidden')?openNet():closePanels();};
+$('#netInvite').onclick=invite;
+$('#netPriv').onclick=()=>{if(NET.priv){NET.priv='';NET.want=1;}else{const A='abcdefghjkmnpqrstuvwxyz23456789';let c='';for(let i=0;i<5;i++)c+=A[Math.floor(Math.random()*A.length)];NET.priv=c;}
+  setUrl();$('#netLink').classList.add('hidden');netConnect().then(()=>{if(NET.priv&&NET.status==='on'){renderNet();invite();}});renderNet();};
+function netInfoCheck(){const js=JSON.stringify(myInfo());if(js!==NET.infoJS){NET.infoJS=js;NET.iv++;NET.needInfo=true;NET.lastSend=0;}}
+function netTick(dt){const now=performance.now();NET.tick-=dt;
+  if(NET.tick<=0){NET.tick=1;netInfoCheck();npcBalance();
+    if(NET.mode!=='claude')for(const [k,F] of NET.fams)if(now-F.heard>20000)dropFam(k,true);
+    netUI(false);if(!$('#netPanel').classList.contains('hidden'))renderNet();}
+  netSend(now);}
+function netBoot(){NET.id=newId();KTPL=RD.cars.map(c=>{const g=c.g.clone(true);g.position.set(0,0,0);g.rotation.set(0,0,0);return g;});
+  let ni=store.get('kc_fname',null);if(!Number.isInteger(ni)||ni<0||ni>=FAMN.length){ni=Math.floor(Math.random()*FAMN.length);store.set('kc_fname',ni);}NET.nameIdx=ni;
+  NET.mode=location.hash.includes('netbc')?'bc':'sb';NET.delay=NET.mode==='bc'?300:450;
+  try{const q=new URLSearchParams(location.search),r=(q.get('r')||'').toLowerCase(),b=parseInt(q.get('b')||'',10);if(/^[a-z0-9]{4,8}$/.test(r))NET.priv=r;if(b>=1&&b<=99)NET.want=b;}catch(e){}
+  NET.status='connecting';netInfoCheck();netUI(true);addEventListener('pagehide',()=>{if(NET.T){NET.T.close();NET.T=null;}});addEventListener('pageshow',e=>{if(e.persisted)netConnect();});
+  setTimeout(()=>{if(NET.mode==='sb'&&window.claude&&typeof window.claude.use==='function'){NET.mode='claude';NET.delay=600;}netConnect();},700);}
+
+parkCart();parkStroller();buildGrid();buildOthers();buildMyFamily(START);netBoot();
+if(location.hash.startsWith('#debug'))window.__kc={NET,netTick,remoteSync,netConnect,netLeave,talkSay,openTalk,closeTalk,openNet,renderNet,npcBalance,fams,NPCDEFS,zoneOf,goToFam,encMine,myInfo,TRr:TR,THREE,scene,renderer,camera,obs,navGrid:()=>grid,cellOf,buildGrid,WARP,seats:typeof seats!=='undefined'?seats:null,game,all,me,staffs,release,shoesOff,openCheckin,quickCheckin,sanitizeAndGo,enterInside,goHome,step,seats,cam,RIDES,route,candidates:()=>candidates(game.ctrl),doAction,setControl,kidsOf,openFam,setTab,endGame,ck,renderCk,startChal,fireCannon,stackBlocks,blowBubbles,ACT,D1,D2,D3,TUBE_IN,GYM_START,CANNONS,bowl,familyPhoto,THROW,PHOTO,CLANES,BOUNCE,startCare,gatherKids,SHOP,TOY,DESKS,COOK_ST,SK,FIRE,giveBalloon,TR,SHOW,SHOWSEATS,TSTAIR,trainAt,MENU,placeOrder,renderMenu,openMenu,PICKUP,CLAWS,MOLEM,MOLE,startClaw,clawDrop,TABLES,HOOPSEAT:()=>HOOPSEAT,startHoop,hoopShoot,BR,startBrick,endBrick,brickTick,RD,roadAt,stopDrive,pcSeats,openPC,PCGAMES,WASH,WSLOT,washBurst,careActions,NURSE_IN,TOILET_IN,CH_IN,SH_IN,TOWEL,BOOTHS,startNeed,BB,SUPER,SPIR:()=>SPIR,giveCoffee,startPour,COFFEE_SPOT,route:route,burstBalls,splash,WPS,WPX,rivAt,TORN:()=>TORN,camBtn,NJ,roomOf,RAFTC:()=>RAFTC,inWP,inDeep,setSwim,playTogether,ROLEPLAY,pullFamilyIn,gearOn};
 requestAnimationFrame(frame);
 }
 </script>
