@@ -3496,7 +3496,7 @@ function cbRebuild(g){CB.rb=(CB.rb||0)+1;cbFree(g);g.pend=false;const L=[];for(c
     vo+=n;cast=cast||o.castShadow;recv=recv||o.receiveShadow;}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setAttribute('cbx',new THREE.BufferAttribute(ex,4));
   geo.setIndex(new THREE.BufferAttribute(idx,1));geo.computeBoundingSphere();
-  const mesh=new THREE.Mesh(geo,cbMat(g.side,g.flat,g.metal));mesh.matrixAutoUpdate=false;mesh.userData.__cbm=true;mesh.castShadow=cast;mesh.receiveShadow=recv;g.p.add(mesh);g.mesh=mesh;for(const it of L)cbHide(it);}
+  const mesh=new THREE.Mesh(geo,cbMat(g.side,g.flat,g.metal));mesh.matrixAutoUpdate=false;mesh.userData.__cbm=true;g.cast=cast;mesh.castShadow=cast&&!g.far;mesh.receiveShadow=recv;g.p.add(mesh);g.mesh=mesh;for(const it of L)cbHide(it);}
 function cbCount(root){let n=0;root.traverse(o=>{if(o.isMesh&&!o.userData.__cbm)n++;});return n;}
 function cbDrop(ch){const C=ch.cb;if(!C)return;for(const g of C.groups){cbFree(g);for(const it of g.items)cbShow(it);}ch.cb=null;CB.list.delete(ch);}
 function cbScan(ch){const root=ch.c.root;cbDrop(ch);const G=new Map();let n=0;
@@ -3512,6 +3512,8 @@ function cbTick(){if(!CB.on)return;CB.f++;if(CB.f<3)return;const t0=performance.
       const GR=ch.cb.groups;for(let gi=0;gi<GR.length;gi++){const g=GR[gi];let need=g.pend;const IT=g.items;
         for(let k=0;k<IT.length;k++){const it=IT[k];if(it.dyn)continue;const d=cbDiff(it);if(!d)continue;if(d===2||++it.ch>8)it.dyn=true;need=true;}
         if(need){if(performance.now()-t0<3)cbRebuild(g);else if(!g.pend){cbFree(g);for(const it of IT)cbShow(it);g.pend=true;}}}}}
+  // 멀리 있는 사람(카메라 중심에서 20m 밖)은 그림자 생략 → 입구처럼 매장 전체가 보이는 곳에서 그리기 횟수 줄이기
+  if((CB.f%10)===0)for(const ch of CB.list){const p=ch.c.root.position,far=Math.hypot(p.x-cam.tx,p.z-cam.tz)>20;if(ch.cb.far===far)continue;ch.cb.far=far;for(const g of ch.cb.groups){g.far=far;if(g.mesh)g.mesh.castShadow=g.cast&&!far;}}
   // 옷·머리 바꿔서 조각 수가 달라졌으면 다시 묶기(한 프레임에 한 명씩 돌아가며 확인)
   const LL=all.length+staffs.length+NET.list.length;if(LL&&(CB.f&3)===0){const i=(CB.rr++)%LL,ch=i<all.length?all[i]:i<all.length+staffs.length?staffs[i-all.length]:NET.list[i-all.length-staffs.length];
     if(ch&&ch.cb&&ch.c.root.parent&&cbCount(ch.c.root)!==ch.cb.n)cbScan(ch);}
