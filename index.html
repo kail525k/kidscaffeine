@@ -91,6 +91,16 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .mem .fm-tg:empty{display:none}
 #fam .mem>.st{position:absolute;right:8px;top:6px;font-size:11.5px}
 .touch #fam .mem>.st{right:auto}
+.fm-fold{display:none}
+/* 휴대폰: 평소엔 얼굴만, 누르면 자세히 펼치기 */
+.touch #fam.open{display:grid;width:min(300px,calc(100vw - 20px));max-width:none;gap:6px;z-index:40;max-height:calc(100vh - 150px);overflow:auto;-webkit-overflow-scrolling:touch}
+.touch #fam.open .mem{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:start;gap:7px;border-radius:16px;padding:5px 10px 6px 5px;min-height:0;background:#fff6e6;box-shadow:0 3px 0 rgba(43,42,51,.15)}
+.touch #fam.open .mem>span:nth-child(2){display:block}
+.touch #fam.open .mem::after{display:none}
+.touch #fam.open .av{width:36px;height:36px;font-size:11px}
+.touch #fam.open .mem>.st{left:auto;right:8px;top:6px;transform:none;margin:0;font-size:11px}
+.touch #fam.open .st:not(.alert){display:inline}
+.touch #fam.open .fm-fold{display:block;justify-self:start;padding:7px 16px;border-radius:99px;background:rgba(255,246,230,.97);font-family:var(--display);font-size:13px;box-shadow:0 3px 0 rgba(43,42,51,.15)}
 .st.alert{background:var(--pink);color:#fff;border-radius:99px;padding:2px 8px;animation:blink 1s infinite}
 @keyframes blink{50%{opacity:.5}}
 
@@ -3165,7 +3175,10 @@ const famEl=$('#fam');
 const GST={stamina:{l:'체력',good:1,c:'#5fd38d'},happy:{l:'신남',good:1,c:'#ff8fc0'},hunger:{l:'배고픔',c:'#ff9f43'},boredom:{l:'심심함',c:'#a98bff'},diaper:{l:'기저귀',c:'#4fb3ff'},pee:{l:'화장실',c:'#4fb3ff'},coffee:{l:'커피',good:1,c:'#b07a4f'}};
 function memStats(m){if(!m.kid)return m.coffee!=null?['stamina','coffee']:['stamina'];const s=['stamina','happy','hunger','boredom'];if(m.age<=3)s.push('diaper');else if(m.age<=9)s.push('pee');return s;}
 function statVal(m,k){return k==='coffee'?(m.coffee||0)*100:(m[k]||0);}
-function buildFamHUD(){famEl.innerHTML=me.members.map(m=>`<button class="mem" data-id="${m.id}"><span class="av${ROLE[m.role].l.length>3?' sm':''}" style="--c:${m.look.top}">${ROLE[m.role].l}</span><span class="fm-mi"><span class="fm-mh"><b></b><em class="fm-ag"></em><em class="fm-zn"></em></span><span class="fm-gs"></span><span class="fm-tg"></span></span><span class="st"></span></button>`).join('');for(const b of famEl.children)b._c={};updateHUD();}
+function buildFamHUD(){famEl.innerHTML=me.members.map(m=>`<button class="mem" data-id="${m.id}"><span class="av${ROLE[m.role].l.length>3?' sm':''}" style="--c:${m.look.top}">${ROLE[m.role].l}</span><span class="fm-mi"><span class="fm-mh"><b></b><em class="fm-ag"></em><em class="fm-zn"></em></span><span class="fm-gs"></span><span class="fm-tg"></span></span><span class="st"></span></button>`).join('')+'<button class="fm-fold" aria-label="가족 상태 접기">접기 ▴</button>';for(const b of famEl.children)b._c={};updateHUD();}
+let famOpenT=0;const isTouch=()=>document.body.classList.contains('touch');
+famEl.addEventListener('pointerdown',()=>{if(famOpenT)famOpenT=performance.now();});let famHint=0;
+function famOpen(on){famEl.classList.toggle('open',!!on);famOpenT=on?performance.now():0;if(on)updateHUD();}
 function setTxt(el,t){if(el.textContent!==t)el.textContent=t;}
 function hudStats(b,m){const ks=memStats(m),key=ks.join(',');const gs=b.querySelector('.fm-gs');
   if(b._c.ks!==key){b._c.ks=key;gs.innerHTML=ks.map(k=>`<span class="fm-g" data-k="${k}" style="--gc:${GST[k].c}"><span class="fm-gl">${GST[k].l}</span><span class="fm-gb"><i></i></span><span class="fm-gv"></span></span>`).join('');b._c.g=[...gs.children];}
@@ -3177,10 +3190,13 @@ function memTags(m){const t=[];
     if(m.swim)t.push('수영복');if(m.wet)t.push('젖음');if(m.feet==='bare')t.push('맨발');}
   else{if(m.carrying)t.push((m.carrying.name||'아이')+' 안는 중');const hk=heldKids(m);if(hk.length)t.push('손잡기: '+hk.map(k=>k.name).join('·'));if(m.seat)t.push('쉬면서 체력 회복');if(m.swim)t.push('수영복');}
   return t.join(' · ');}
-famEl.onclick=e=>{const b=e.target.closest('.mem');if(!b)return;const m=me.members.find(x=>x.id===+b.dataset.id);if(m&&m!==game.ctrl){setControl(m);toast(`이제 ${RO(m.name)} 움직여요`,true);}};
+famEl.onclick=e=>{if(e.target.closest('.fm-fold')){famOpen(false);return;}const b=e.target.closest('.mem');if(!b)return;
+  if(isTouch()){if(!famEl.classList.contains('open')){famOpen(true);return;}famOpen(false);}const m=me.members.find(x=>x.id===+b.dataset.id);if(m&&m!==game.ctrl){setControl(m);toast(`이제 ${RO(m.name)} 움직여요`,true);}};
 const KST={buy:'사 줘!',fallen:'울음',want:'놀자!',cling:'붙음',refuse:'안 가!',sleepy:'졸림',sleep:'쿨쿨',carried:'안김',sleepCarried:'안김',playwith:'같이 놀기',eat:'냠냠',hold:'손잡기'};
 const AST={sunbed:'선베드',pbench:'쉼섬 벤치',pc:'PC 게임',sofa:'쉼터',arcade:'오락 중',lie:'쉬는 중',massage:'안마',phone:'폰',cafe:'카페',bench:'보호자석'};
 function updateHUD(){
+  if(famOpenT&&performance.now()-famOpenT>10000)famOpen(false);
+  if(!famHint&&game.started&&isTouch()){famHint=1;toast('가족 얼굴을 누르면 상태를 자세히 볼 수 있어요');}
   for(const b of famEl.children){const m=me.members.find(x=>x.id===+b.dataset.id);if(!m)continue;b.classList.toggle('on',m.controlled);
     if(!b._c)b._c={};setTxt(b.querySelector('b'),m.name+(m.controlled?' · 나':''));setTxt(b.querySelector('.fm-ag'),m.kid?(m.age<1?'아기':m.age+'세'):'');
     setTxt(b.querySelector('.fm-zn'),game.started||game.inside?zoneOf(m.pos):'');hudStats(b,m);setTxt(b.querySelector('.fm-tg'),memTags(m));
