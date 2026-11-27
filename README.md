@@ -18,7 +18,7 @@
 1. **중계 서버(`relay/`, Cloudflare Workers + Durable Objects)** — 100가족용 기본 연결
    - 지점마다 Durable Object 하나, 가까운 가족(45m 안 8~16가족)에게는 움직임 전체를 바로, 나머지 가족은 2초마다 식구 위치·방향·자세를 작게 묶어서
    - 말풍선은 30m 안 가족에게 바로 전달
-   - 배포: `cd relay && npx wrangler deploy` → 나온 `wss://…workers.dev` 주소를 `index.html`의 `RELAY_URL`에 넣기
+   - 주소: `wss://kidscaffeine-relay.kail525k.workers.dev` (Cloudflare Workers Builds가 이 저장소의 `relay/`를 main에 푸시할 때마다 자동 배포)
 2. **Supabase Realtime**(`welev-games` 프로젝트) — 중계 서버 주소가 없거나 연결이 안 될 때
    - 무료 한도(초당 100건)를 넘지 않게 사람이 많아지면 보내는 간격을 늘림
 3. **Claude 아티팩트 안** — Claude `room` 기능(같은 아티팩트를 연 사람끼리)

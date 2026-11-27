@@ -3387,7 +3387,7 @@ const cleanTxt=s=>typeof s==='string'?s.replace(/[\u0000-\u001f\u007f-\u009f­�
 const nn=v=>typeof v==='number'&&isFinite(v)?v:0,rn2=v=>Math.round(v*100)/100;
 const SB_CFG={url:'https://tozyoprymcvznkeqmrqp.supabase.co',key:'sb_publishable_7FGPTjvPHWj-oF_EiiSjcg_MI63-mqE',lib:'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'};
 const SITE='https://kidscaffeine.vercel.app/';
-const RELAY_URL='';  // 배포한 중계 서버 주소(wss://…workers.dev). 비어 있으면 Supabase로만 연결
+const RELAY_URL='wss://kidscaffeine-relay.kail525k.workers.dev';  // 배포한 중계 서버 주소(wss://…workers.dev). 비어 있으면 Supabase로만 연결
 let RELAY='';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const NET={mode:'',T:null,status:'off',gen:0,branch:1,want:1,priv:'',id:'',nameIdx:0,fams:new Map(),list:[],iv:0,infoJS:'',needInfo:true,lastInfo:0,lastSend:0,lastJS:'',joinedAt:0,greeted:false,
