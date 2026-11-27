@@ -3411,7 +3411,7 @@ function sbCheck(){if(((SB.sp=(SB.sp||0)+1)%300)===1)singlePass();if(!SB.on)retu
 function renderWorld(){if(!WARP.on){renderer.render(scene,camera);return;}if(!warpReady)warpInit();
   {const tx=Math.round(WX(cam.tx)/2)*2,tz=Math.round(WZ(cam.tz)/2)*2;if(sun.target.position.x!==tx||sun.target.position.z!==tz){sun.target.position.set(tx,0,tz);sun.position.set(tx-8,26,tz+14);}
    const sc=sun.shadow.camera,hs=Math.round(clamp(cam.dist*2.6,22,34)/2)*2;if(sc.right!==hs){sc.left=-hs;sc.right=hs;sc.top=hs*0.82;sc.bottom=-hs*0.76;sc.updateProjectionMatrix();}}
-  scene.matrixWorldAutoUpdate=false;warpApply();renderer.render(scene,camera);warpUndoAll();scene.matrixWorldAutoUpdate=true;}
+  scene.matrixWorldAutoUpdate=false;fpM(6);warpApply();fpM(7);renderer.render(scene,camera);warpUndoAll();scene.matrixWorldAutoUpdate=true;}
 /* ---------- 메인 루프 ---------- */
 function step(dt){
   if(game.checked&&!game.ended)game.t+=dt;
@@ -3426,13 +3426,17 @@ function step(dt){
   for(const m of all)if(m.carriedBy)placeCarried(m);
   for(const m of all)m.bubT-=dt;for(const s of staffs)s.bubT-=dt;}
 let last=performance.now(),hudT=0;
-function frame(now){const fms=now-last;const dt=Math.min(0.05,fms/1000);last=now;const t=now/1000;
-  step(dt);netTick(dt);
-  for(const m of all)syncMesh(m,dt,t);for(const s of staffs)syncMesh(s,dt,t);remoteSync(dt,t);crowdSync(dt,t);
-  animWorld(t,dt);updateCamera(dt);renderWorld();placeLabels();crowdLabels(dt);pvTick(dt,t);moleTick(dt);brickTick(dt);
+// (#debug 전용) 프레임 구간별 시간 — 끊긴 프레임이 어디서 오래 걸렸는지 기록
+const FP=location.hash.startsWith('#debug')?{m:new Float64Array(12),worst:[],n:0}:null;const fpM=i=>{if(FP)FP.m[i]=performance.now();};
+function frame(now){const fms=now-last;const dt=Math.min(0.05,fms/1000);last=now;const t=now/1000;fpM(0);
+  step(dt);fpM(1);netTick(dt);fpM(2);
+  for(const m of all)syncMesh(m,dt,t);for(const s of staffs)syncMesh(s,dt,t);fpM(3);remoteSync(dt,t);crowdSync(dt,t);fpM(4);
+  animWorld(t,dt);fpM(5);updateCamera(dt);renderWorld();fpM(8);placeLabels();crowdLabels(dt);fpM(9);pvTick(dt,t);moleTick(dt);brickTick(dt);
   hudT-=dt;if(hudT<=0){hudT=0.2;updateHUD();refreshActs();clockTick();}
   if(game.chal&&!game.chal.done){const c=game.chal;$('#chal').textContent=`정글짐 챌린지 ${(game.t-c.t0).toFixed(1)}초`+(c.top?' · 꼭대기 통과':'')+(c.racer?` · ${c.racer.name} ${c.kidT!=null?c.kidT.toFixed(1)+'초 도착':'달리는 중'}`:'');}
-  toastTick(dt);phoneTick(dt);requestAnimationFrame(frame);}
+  toastTick(dt);phoneTick(dt);
+  if(FP){fpM(10);const M=FP.m,tot=M[10]-M[0];FP.n++;if(tot>18||fms>40){const r=(a,b)=>+(M[b]-M[a]).toFixed(1);FP.worst.push({t:+(now/1000).toFixed(2),gap:Math.round(fms),tot:+tot.toFixed(1),step:r(0,1),net:r(1,2),sync:r(2,3),remote:r(3,4),anim:r(4,5),warp:r(6,7),render:r(7,8),cam:r(5,6),labels:r(8,9),rest:r(9,10)});if(FP.worst.length>60)FP.worst.shift();}}
+  requestAnimationFrame(frame);}
 
 /* ---------- 같이 놀기(실시간 멀티플레이) · 말풍선 채팅 ----------
    공개 사이트에서는 우리 중계 서버(Cloudflare, 지점마다 최대 100가족)로 연결하고, 안 되면 Supabase Realtime으로 이어 가요. Claude 안에서는 Claude의 room.
@@ -3743,7 +3747,7 @@ function netBoot(){NET.id=newId();crowdBuild();KTPL=RD.cars.map(c=>{const g=c.g.
   setTimeout(()=>{if(NET.mode==='sb'&&window.claude&&typeof window.claude.use==='function'){NET.mode='claude';NET.delay=600;}netConnect();},700);}
 
 parkCart();parkStroller();buildGrid();buildOthers();buildMyFamily(START);netBoot();
-if(location.hash.startsWith('#debug'))window.__kc={PR,SB,sbBuild,sbLive,NET,CROWD,crowdSync,lodTick,showFam,hideFam,onNetInfo,onNetFar,realFams,netTick,remoteSync,netConnect,netLeave,talkSay,openTalk,closeTalk,openNet,renderNet,npcBalance,fams,NPCDEFS,zoneOf,goToFam,encMine,myInfo,TRr:TR,THREE,scene,renderer,camera,obs,navGrid:()=>grid,cellOf,buildGrid,WARP,seats:typeof seats!=='undefined'?seats:null,game,all,me,staffs,release,shoesOff,openCheckin,quickCheckin,sanitizeAndGo,enterInside,goHome,step,seats,cam,RIDES,route,candidates:()=>candidates(game.ctrl),doAction,setControl,kidsOf,openFam,setTab,endGame,ck,renderCk,startChal,fireCannon,stackBlocks,blowBubbles,ACT,D1,D2,D3,TUBE_IN,GYM_START,CANNONS,bowl,familyPhoto,THROW,PHOTO,CLANES,BOUNCE,startCare,gatherKids,SHOP,TOY,DESKS,COOK_ST,SK,FIRE,giveBalloon,TR,SHOW,SHOWSEATS,TSTAIR,trainAt,MENU,placeOrder,renderMenu,openMenu,PICKUP,CLAWS,MOLEM,MOLE,startClaw,clawDrop,TABLES,HOOPSEAT:()=>HOOPSEAT,startHoop,hoopShoot,BR,startBrick,endBrick,brickTick,RD,roadAt,stopDrive,pcSeats,openPC,PCGAMES,WASH,WSLOT,washBurst,careActions,NURSE_IN,TOILET_IN,CH_IN,SH_IN,TOWEL,BOOTHS,startNeed,BB,SUPER,SPIR:()=>SPIR,giveCoffee,startPour,COFFEE_SPOT,route:route,burstBalls,splash,WPS,WPX,rivAt,TORN:()=>TORN,camBtn,NJ,roomOf,RAFTC:()=>RAFTC,inWP,inDeep,setSwim,playTogether,ROLEPLAY,pullFamilyIn,gearOn};
+if(location.hash.startsWith('#debug'))window.__kc={FP,PR,SB,sbBuild,sbLive,NET,CROWD,crowdSync,lodTick,showFam,hideFam,onNetInfo,onNetFar,realFams,netTick,remoteSync,netConnect,netLeave,talkSay,openTalk,closeTalk,openNet,renderNet,npcBalance,fams,NPCDEFS,zoneOf,goToFam,encMine,myInfo,TRr:TR,THREE,scene,renderer,camera,obs,navGrid:()=>grid,cellOf,buildGrid,WARP,seats:typeof seats!=='undefined'?seats:null,game,all,me,staffs,release,shoesOff,openCheckin,quickCheckin,sanitizeAndGo,enterInside,goHome,step,seats,cam,RIDES,route,candidates:()=>candidates(game.ctrl),doAction,setControl,kidsOf,openFam,setTab,endGame,ck,renderCk,startChal,fireCannon,stackBlocks,blowBubbles,ACT,D1,D2,D3,TUBE_IN,GYM_START,CANNONS,bowl,familyPhoto,THROW,PHOTO,CLANES,BOUNCE,startCare,gatherKids,SHOP,TOY,DESKS,COOK_ST,SK,FIRE,giveBalloon,TR,SHOW,SHOWSEATS,TSTAIR,trainAt,MENU,placeOrder,renderMenu,openMenu,PICKUP,CLAWS,MOLEM,MOLE,startClaw,clawDrop,TABLES,HOOPSEAT:()=>HOOPSEAT,startHoop,hoopShoot,BR,startBrick,endBrick,brickTick,RD,roadAt,stopDrive,pcSeats,openPC,PCGAMES,WASH,WSLOT,washBurst,careActions,NURSE_IN,TOILET_IN,CH_IN,SH_IN,TOWEL,BOOTHS,startNeed,BB,SUPER,SPIR:()=>SPIR,giveCoffee,startPour,COFFEE_SPOT,route:route,burstBalls,splash,WPS,WPX,rivAt,TORN:()=>TORN,camBtn,NJ,roomOf,RAFTC:()=>RAFTC,inWP,inDeep,setSwim,playTogether,ROLEPLAY,pullFamilyIn,gearOn};
 requestAnimationFrame(frame);
 }
 </script>
