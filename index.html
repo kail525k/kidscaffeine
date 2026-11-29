@@ -3404,7 +3404,7 @@ function warpInstanced(o){const a=o.instanceMatrix.array,n=o.count;if(!n)return;
 function warpPush(o,dx,dz){if(warpN*2+2>warpD.length){const n=new Float64Array(warpD.length*2);n.set(warpD);warpD=n;}warpUndo[warpN]=o;warpD[warpN*2]=dx;warpD[warpN*2+1]=dz;warpN++;}
 let _wg=false,_wgx=0,_wgz=0,_wfk=0;
 function warpLeaf(o){const grp=_wg,gdx=_wgx,gdz=_wgz,fk=_wfk;if(!(o.isMesh||o.isLine||o.isPoints||o.isSprite))return;if(o.isInstancedMesh){warpInstanced(o);o.customDepthMaterial=o.instanceColor?DEPTH_IC:DEPTH_I;return;}
-  const sbi=o.userData.__sbi;if(sbi&&!sbi.out)return;
+  const sbi=o.userData.__sbi;if(sbi&&!sbi.out)return;if(o.userData.__cbi)return;
   const e=o.matrixWorld.elements,r=o.userData.__w;
   if(r&&!r.dyn){const q=r.snap;let same=true;if(r.k===fk)for(let i=0;i<16;i++){if(Math.abs(q[i]-e[i])>1e-5){same=false;break;}}
     if(same){if(r.dx||r.dz){e[12]+=r.dx;e[14]+=r.dz;warpPush(o,r.dx,r.dz);}return;}
@@ -3413,7 +3413,7 @@ function warpLeaf(o){const grp=_wg,gdx=_wgx,gdz=_wgz,fk=_wfk;if(!(o.isMesh||o.is
   if(!grp){const g=o.geometry;if(g&&g.attributes&&g.attributes.position){if(!g.boundingSphere)g.computeBoundingSphere();_wv.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);}else _wv.setFromMatrixPosition(o.matrixWorld);dx=WX(_wv.x)-_wv.x;dz=WZ(_wv.z)-_wv.z;}
   if((dx||dz)&&isFinite(dx+dz)){e[12]+=dx;e[14]+=dz;warpPush(o,dx,dz);}}
 function warpApply(){warpN=0;warpInst.length=0;scene.updateMatrixWorld();const fk=(warpF++)&7;sbCheck();
-  const TC=scene.children;for(let ti=0;ti<TC.length;ti++){const top=TC[ti];if(top.userData.__sb)continue;const grp=!(top.isMesh||top.isLine||top.isPoints||top.isSprite)&&(Math.abs(top.position.x)+Math.abs(top.position.z)>0.01);
+  const TC=scene.children;for(let ti=0;ti<TC.length;ti++){const top=TC[ti];if(top.userData.__sb)continue;{const s=top.userData.__sbi;if(s&&s.ft&&!s.out)continue;}const grp=!(top.isMesh||top.isLine||top.isPoints||top.isSprite)&&(Math.abs(top.position.x)+Math.abs(top.position.z)>0.01);
     _wg=grp;_wgx=grp?WX(top.position.x)-top.position.x:0;_wgz=grp?WZ(top.position.z)-top.position.z:0;_wfk=fk;
     let sp=0;_wst[sp++]=top;while(sp){const o=_wst[--sp];_wst[sp]=null;warpLeaf(o);const ch=o.children;for(let i=0;i<ch.length;i++)_wst[sp++]=ch[i];}}}
 function warpUndoAll(){for(let i=0;i<warpN;i++){const e=warpUndo[i].matrixWorld.elements;e[12]-=warpD[i*2];e[14]-=warpD[i*2+1];warpUndo[i]=null;}warpN=0;
@@ -3443,7 +3443,8 @@ function sbBuild(){const chars=new Set(all.concat(staffs,NET.list).map(m=>m.c.ro
       let B=SB.batches.get(bkey);if(!B){B={key:bkey,items:[],mesh:null,bake:mk.bake,mat:m,cast:o.castShadow,recv:o.receiveShadow,uv:hasUV};SB.batches.set(bkey,B);}B.items.push(it);it.B=B;SB.items.push(it);});}
   SB.queue=[];for(const B of SB.batches.values()){if(B.items.length<2){for(const it of B.items){it.out=true;}continue;}SB.queue.push(B);}
   SB.items=SB.items.filter(it=>!it.out);SB.built=true;}
-function sbLive(B){sbRebuild(B);if(!B.mesh)return;for(const it of B.items)if(!it.out&&it.ic){it.live=true;it.o.userData.__sbi=it;it.o.layers.disable(0);}}
+function sbLive(B){sbRebuild(B);if(!B.mesh)return;for(const it of B.items)if(!it.out&&it.ic){it.live=true;it.o.userData.__sbi=it;it.o.layers.disable(0);sbFreeze(it);}}
+function sbFreeze(it){const o=it.o;if(o.parent!==scene||o.children.length)return;const P=o.position,Q=o.quaternion,S=o.scale;it.ls=new Float64Array([P.x,P.y,P.z,Q.x,Q.y,Q.z,Q.w,S.x,S.y,S.z]);it.ft=true;o.matrixWorldAutoUpdate=false;}
 const _sm=new THREE.Matrix4(),_sn=new THREE.Matrix3(),_sv=new THREE.Vector3(),_sc=new THREE.Color();
 function sbRebuild(B){const L=B.items.filter(it=>!it.out);if(B.mesh){scene.remove(B.mesh);B.mesh.geometry.dispose();B.mesh=null;}if(L.length<1)return;
   let nv=0,ni=0;for(const it of L){nv+=it.g.attributes.position.count;ni+=it.g.index?it.g.index.count:it.g.attributes.position.count;}
@@ -3542,13 +3543,13 @@ function cbTick(){if(!CB.on)return;CB.f++;if(CB.f<3)return;const t0=performance.
         for(let k=0;k<IT.length;k++){const it=IT[k];if(it.dyn)continue;const d=cbDiff(it);if(!d)continue;if(d===2||++it.ch>8)it.dyn=true;need=true;}
         if(need){if(performance.now()-t0<3)cbRebuild(g);else if(!g.pend){cbFree(g);for(const it of IT)cbShow(it);g.pend=true;}}}}}
   // 멀리 있는 사람(카메라 중심에서 20m 밖)은 그림자 생략 → 입구처럼 매장 전체가 보이는 곳에서 그리기 횟수 줄이기
-  if((CB.f%10)===0)for(const ch of CB.list){const p=ch.c.root.position,far=Math.hypot(p.x-cam.tx,p.z-cam.tz)>20;if(ch.cb.far===far)continue;ch.cb.far=far;for(const g of ch.cb.groups){g.far=far;if(g.mesh)g.mesh.castShadow=g.cast&&!far;}}
+  if((CB.f%10)===0)for(const ch of CB.list){const p=ch.c.root.position,far=Math.hypot(p.x-cam.tx,p.z-cam.tz)>14;if(ch.cb.far===far)continue;ch.cb.far=far;for(const g of ch.cb.groups){g.far=far;if(g.mesh)g.mesh.castShadow=g.cast&&!far;}}
   // 옷·머리 바꿔서 조각 수가 달라졌으면 다시 묶기(한 프레임에 한 명씩 돌아가며 확인)
   const LL=all.length+staffs.length+NET.list.length;if(LL&&(CB.f&3)===0){const i=(CB.rr++)%LL,ch=i<all.length?all[i]:i<all.length+staffs.length?staffs[i-all.length]:NET.list[i-all.length-staffs.length];
     if(ch&&ch.cb&&ch.c.root.parent&&cbCount(ch.c.root)!==ch.cb.n)cbScan(ch);}
   if(GB.list.length&&(CB.f%30)===0){const H=GB.list[(CB.f/30|0)%GB.list.length];if(H.cb&&H.c.root.parent&&cbCount(H.c.root,true)!==H.cb.n)cbScan(H);}
   if((CB.f%120)===0)for(const ch of CB.list)if(!ch.c.root.parent||!(ch.gb?GB.map.get(ch.c.root)===ch:(all.includes(ch)||staffs.includes(ch)||NET.list.includes(ch))))cbDrop(ch);}
-function sbOut(it){if(it.out)return;it.out=true;if(!it.live)return;it.live=false;it.o.layers.enable(0);it.o.userData.__sbi=null;
+function sbOut(it){if(it.out)return;it.out=true;if(it.ft){it.ft=false;it.o.matrixWorldAutoUpdate=true;it.o.updateMatrixWorld();}if(!it.live)return;it.live=false;it.o.layers.enable(0);it.o.userData.__sbi=null;
   const M=it.B.mesh;if(M&&it.ic){const ia=M.geometry.index;ia.array.fill(it.v0,it.i0,it.i0+it.ic);ia.addUpdateRange(it.i0,it.ic);ia.needsUpdate=true;}}
 // 투명+양면 재질은 three.js가 매 프레임 두 번 그리면서 셰이더를 다시 고름(메모리·시간 낭비) → 한 번에 그리게
 function singlePass(){scene.traverse(o=>{const m=o.material;if(m&&!Array.isArray(m)&&m.transparent&&m.side===THREE.DoubleSide&&!m.forceSinglePass)m.forceSinglePass=true;});}
@@ -3558,7 +3559,8 @@ function sbCheck(){if(((SB.sp=(SB.sp||0)+1)%300)===1)singlePass();if(!SB.on)retu
   if(!SB.built){if(warpReady&&++SB.at>2)sbBuild();return;}
   const ML=SB.ml||(SB.ml=[...SB.mats.entries()]);for(let i=0;i<ML.length;i++){const m=ML[i][0],S=ML[i][1],s=sbMatSnap(m,S.snap);if(s!==S.snap){S.snap=s;for(const it of S.items)sbOut(it);}}
   if(SB.queue&&SB.queue.length){const t0=performance.now(),bud=introOn()?40:2.5;do sbLive(SB.queue.shift());while(SB.queue.length&&performance.now()-t0<bud);}
-  const IT=SB.items;for(let n=0;n<IT.length;n++){const it=IT[n];if(it.out||!it.live)continue;const o=it.o,e=o.matrixWorld.elements,q=it.snap;let ch=o.geometry!==it.g||o.material!==it.m||it.g.attributes.position.version!==it.pv;
+  const IT=SB.items;SB.ph=((SB.ph|0)+1)%3;for(let n=SB.ph;n<IT.length;n+=3){const it=IT[n];if(it.out||!it.live)continue;const o=it.o,e=o.matrixWorld.elements,q=it.snap;let ch=o.geometry!==it.g||o.material!==it.m||it.g.attributes.position.version!==it.pv;
+    if(it.ft){if(!ch){const P=o.position,Q=o.quaternion,S=o.scale,l=it.ls;ch=!o.visible||P.x!==l[0]||P.y!==l[1]||P.z!==l[2]||Q.x!==l[3]||Q.y!==l[4]||Q.z!==l[5]||Q.w!==l[6]||S.x!==l[7]||S.y!==l[8]||S.z!==l[9];}if(ch)sbOut(it);continue;}
     if(!ch)for(let k=0;k<9;k++){const i=SB_CK[k];if(Math.abs(q[i]-e[i])>1e-5){ch=true;break;}}
     if(!ch){const A=it.anc;for(let i=0;i<A.length;i++)if(!A[i].visible){ch=true;break;}}
     if(ch)sbOut(it);}}
@@ -3902,7 +3904,7 @@ function netBoot(){NET.id=newId();crowdBuild();KTPL=RD.cars.map(c=>{const g=c.g.
   setTimeout(()=>{if(NET.mode==='sb'&&window.claude&&typeof window.claude.use==='function'){NET.mode='claude';NET.delay=600;}netConnect();},700);}
 
 parkCart();parkStroller();buildGrid();buildOthers();buildMyFamily(START);netBoot();
-if(location.hash.startsWith('#debug'))window.__kc={say,sitAt,reserveRide,startRide,releaseRide,goTo,chooseAct,GB,gbFind,PW,KU:{on:true},kuTick,CB,cbScan,cbDrop,FP,PR,SB,sbBuild,sbLive,NET,CROWD,crowdSync,lodTick,showFam,hideFam,onNetInfo,onNetFar,realFams,netTick,remoteSync,netConnect,netLeave,talkSay,openTalk,closeTalk,openNet,renderNet,npcBalance,fams,NPCDEFS,zoneOf,goToFam,encMine,myInfo,TRr:TR,THREE,scene,renderer,camera,obs,navGrid:()=>grid,cellOf,buildGrid,WARP,seats:typeof seats!=='undefined'?seats:null,game,all,me,staffs,release,shoesOff,openCheckin,quickCheckin,sanitizeAndGo,enterInside,goHome,step,seats,cam,RIDES,route,candidates:()=>candidates(game.ctrl),doAction,setControl,kidsOf,openFam,setTab,endGame,ck,renderCk,startChal,fireCannon,stackBlocks,blowBubbles,ACT,D1,D2,D3,TUBE_IN,GYM_START,CANNONS,bowl,familyPhoto,THROW,PHOTO,CLANES,BOUNCE,startCare,gatherKids,SHOP,TOY,DESKS,COOK_ST,SK,FIRE,giveBalloon,TR,SHOW,SHOWSEATS,TSTAIR,trainAt,MENU,placeOrder,renderMenu,openMenu,PICKUP,CLAWS,MOLEM,MOLE,startClaw,clawDrop,TABLES,HOOPSEAT:()=>HOOPSEAT,startHoop,hoopShoot,BR,startBrick,endBrick,brickTick,RD,roadAt,stopDrive,pcSeats,openPC,PCGAMES,WASH,WSLOT,washBurst,careActions,NURSE_IN,TOILET_IN,CH_IN,SH_IN,TOWEL,BOOTHS,startNeed,BB,SUPER,SPIR:()=>SPIR,giveCoffee,startPour,COFFEE_SPOT,route:route,burstBalls,splash,WPS,WPX,rivAt,TORN:()=>TORN,camBtn,NJ,roomOf,RAFTC:()=>RAFTC,inWP,inDeep,setSwim,playTogether,ROLEPLAY,pullFamilyIn,gearOn};
+if(location.hash.startsWith('#debug'))window.__kc={say,sitAt,reserveRide,startRide,releaseRide,goTo,chooseAct,GB,gbFind,PW,KU:{on:true},kuTick,CB,cbScan,cbDrop,FP,PR,SB,sbBuild,sbLive,sbCheck,warpApply,warpUndoAll,NET,CROWD,crowdSync,lodTick,showFam,hideFam,onNetInfo,onNetFar,realFams,netTick,remoteSync,netConnect,netLeave,talkSay,openTalk,closeTalk,openNet,renderNet,npcBalance,fams,NPCDEFS,zoneOf,goToFam,encMine,myInfo,TRr:TR,THREE,scene,renderer,camera,obs,navGrid:()=>grid,cellOf,buildGrid,WARP,seats:typeof seats!=='undefined'?seats:null,game,all,me,staffs,release,shoesOff,openCheckin,quickCheckin,sanitizeAndGo,enterInside,goHome,step,seats,cam,RIDES,route,candidates:()=>candidates(game.ctrl),doAction,setControl,kidsOf,openFam,setTab,endGame,ck,renderCk,startChal,fireCannon,stackBlocks,blowBubbles,ACT,D1,D2,D3,TUBE_IN,GYM_START,CANNONS,bowl,familyPhoto,THROW,PHOTO,CLANES,BOUNCE,startCare,gatherKids,SHOP,TOY,DESKS,COOK_ST,SK,FIRE,giveBalloon,TR,SHOW,SHOWSEATS,TSTAIR,trainAt,MENU,placeOrder,renderMenu,openMenu,PICKUP,CLAWS,MOLEM,MOLE,startClaw,clawDrop,TABLES,HOOPSEAT:()=>HOOPSEAT,startHoop,hoopShoot,BR,startBrick,endBrick,brickTick,RD,roadAt,stopDrive,pcSeats,openPC,PCGAMES,WASH,WSLOT,washBurst,careActions,NURSE_IN,TOILET_IN,CH_IN,SH_IN,TOWEL,BOOTHS,startNeed,BB,SUPER,SPIR:()=>SPIR,giveCoffee,startPour,COFFEE_SPOT,route:route,burstBalls,splash,WPS,WPX,rivAt,TORN:()=>TORN,camBtn,NJ,roomOf,RAFTC:()=>RAFTC,inWP,inDeep,setSwim,playTogether,ROLEPLAY,pullFamilyIn,gearOn};
 requestAnimationFrame(frame);
 }
 </script>
