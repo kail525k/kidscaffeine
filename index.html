@@ -3412,10 +3412,11 @@ function warpLeaf(o){const grp=_wg,gdx=_wgx,gdz=_wgz,fk=_wfk;if(!(o.isMesh||o.is
   let dx=gdx,dz=gdz;
   if(!grp){const g=o.geometry;if(g&&g.attributes&&g.attributes.position){if(!g.boundingSphere)g.computeBoundingSphere();_wv.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);}else _wv.setFromMatrixPosition(o.matrixWorld);dx=WX(_wv.x)-_wv.x;dz=WZ(_wv.z)-_wv.z;}
   if((dx||dz)&&isFinite(dx+dz)){e[12]+=dx;e[14]+=dz;warpPush(o,dx,dz);}}
-function warpApply(){warpN=0;warpInst.length=0;scene.updateMatrixWorld();const fk=(warpF++)&7;sbCheck();
+function warpApply(){warpN=0;warpInst.length=0;const _t0=FP?performance.now():0;scene.updateMatrixWorld();const _t1=FP?performance.now():0;const fk=(warpF++)&7;sbCheck();const _t2=FP?performance.now():0;
   const TC=scene.children;for(let ti=0;ti<TC.length;ti++){const top=TC[ti];if(top.userData.__sb)continue;{const s=top.userData.__sbi;if(s&&s.ft&&!s.out)continue;}const grp=!(top.isMesh||top.isLine||top.isPoints||top.isSprite)&&(Math.abs(top.position.x)+Math.abs(top.position.z)>0.01);
     _wg=grp;_wgx=grp?WX(top.position.x)-top.position.x:0;_wgz=grp?WZ(top.position.z)-top.position.z:0;_wfk=fk;
-    let sp=0;_wst[sp++]=top;while(sp){const o=_wst[--sp];_wst[sp]=null;warpLeaf(o);const ch=o.children;for(let i=0;i<ch.length;i++)_wst[sp++]=ch[i];}}}
+    let sp=0;_wst[sp++]=top;while(sp){const o=_wst[--sp];_wst[sp]=null;warpLeaf(o);const ch=o.children;for(let i=0;i<ch.length;i++)_wst[sp++]=ch[i];}}
+  if(FP){const w=FP.w||(FP.w=[0,0,0,0,0]);w[0]+=_t1-_t0;w[1]+=_t2-_t1;w[2]+=performance.now()-_t2;w[3]++;}}
 function warpUndoAll(){for(let i=0;i<warpN;i++){const e=warpUndo[i].matrixWorld.elements;e[12]-=warpD[i*2];e[14]-=warpD[i*2+1];warpUndo[i]=null;}warpN=0;
   for(const o of warpInst){o.instanceMatrix.array.set(o.userData.__wbuf.subarray(0,o.count*16));o.instanceMatrix.needsUpdate=true;}}
 /* ---------- 정적 묶음(SB): 움직이지 않는 장식·구조물을 재질별로 합쳐서 그리기 횟수를 크게 줄임 ----------
@@ -3558,7 +3559,7 @@ const SB_CK=new Uint8Array([12,13,14,0,5,10,1,2,6]);
 function sbCheck(){if(((SB.sp=(SB.sp||0)+1)%300)===1)singlePass();if(!SB.on)return;
   if(!SB.built){if(warpReady&&++SB.at>2)sbBuild();return;}
   const ML=SB.ml||(SB.ml=[...SB.mats.entries()]);for(let i=0;i<ML.length;i++){const m=ML[i][0],S=ML[i][1],s=sbMatSnap(m,S.snap);if(s!==S.snap){S.snap=s;for(const it of S.items)sbOut(it);}}
-  if(SB.queue&&SB.queue.length){const t0=performance.now(),bud=introOn()?40:2.5;do sbLive(SB.queue.shift());while(SB.queue.length&&performance.now()-t0<bud);}
+  if(SB.queue&&SB.queue.length){const t0=performance.now(),bud=introOn()?40:2.5;do sbLive(SB.queue.shift());while(SB.queue.length&&performance.now()-t0<bud);if(FP){const w=FP.w||(FP.w=[0,0,0,0,0]);w[4]+=performance.now()-t0;}}
   const IT=SB.items;SB.ph=((SB.ph|0)+1)%3;for(let n=SB.ph;n<IT.length;n+=3){const it=IT[n];if(it.out||!it.live)continue;const o=it.o,e=o.matrixWorld.elements,q=it.snap;let ch=o.geometry!==it.g||o.material!==it.m||it.g.attributes.position.version!==it.pv;
     if(it.ft){if(!ch){const P=o.position,Q=o.quaternion,S=o.scale,l=it.ls;ch=!o.visible||P.x!==l[0]||P.y!==l[1]||P.z!==l[2]||Q.x!==l[3]||Q.y!==l[4]||Q.z!==l[5]||Q.w!==l[6]||S.x!==l[7]||S.y!==l[8]||S.z!==l[9];}if(ch)sbOut(it);continue;}
     if(!ch)for(let k=0;k<9;k++){const i=SB_CK[k];if(Math.abs(q[i]-e[i])>1e-5){ch=true;break;}}
