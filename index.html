@@ -92,6 +92,17 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 #fam .mem>.st{position:absolute;right:8px;top:6px;font-size:11.5px}
 .touch #fam .mem>.st{right:auto}
 .fm-fold{display:none}
+/* PC: 가족 패널 접기(얼굴만) ↔ 펼치기 */
+body:not(.touch) .fm-fold{display:block;justify-self:start;padding:6px 14px;border-radius:99px;background:rgba(255,246,230,.95);font-family:var(--display);font-size:13px;box-shadow:0 3px 0 rgba(43,42,51,.15);border:0;cursor:pointer;color:inherit}
+.famc:not(.touch) #fam{display:flex;flex-direction:row;flex-wrap:wrap;align-items:flex-start;width:auto;max-width:60vw;gap:10px 8px}
+.famc:not(.touch) #fam .mem{display:block;position:relative;padding:2px;min-height:0;border-radius:50%;background:rgba(255,246,230,.92);box-shadow:0 2px 0 rgba(43,42,51,.15)}
+.famc:not(.touch) #fam .mem>span:nth-child(2){display:none}
+.famc:not(.touch) #fam .av{width:40px;height:40px;font-size:11px}
+.famc:not(.touch) #fam .av.sm{font-size:9.5px}
+.famc:not(.touch) #fam .mem::after{content:"";position:absolute;left:6px;right:6px;bottom:-6px;height:4px;border-radius:3px;background:linear-gradient(90deg,#5fd38d var(--sp,100%),rgba(43,42,51,.18) 0)}
+.famc:not(.touch) #fam .mem>.st{position:absolute;left:50%;right:auto;top:100%;transform:translate(-50%,0);font-size:10.5px;padding:0 6px;border-radius:9px;margin-top:5px;white-space:nowrap}
+.famc:not(.touch) #fam .st:not(.alert){display:none}
+.famc:not(.touch) .fm-fold{align-self:center;padding:5px 12px;font-size:12.5px}
 /* 휴대폰: 평소엔 얼굴만, 누르면 자세히 펼치기 */
 .touch #fam.open{display:grid;width:min(300px,calc(100vw - 20px));max-width:none;gap:6px;z-index:40;max-height:calc(100vh - 150px);overflow:auto;-webkit-overflow-scrolling:touch}
 .touch #fam.open .mem{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:start;gap:7px;border-radius:16px;padding:5px 10px 6px 5px;min-height:0;background:#fff6e6;box-shadow:0 3px 0 rgba(43,42,51,.15)}
@@ -3172,12 +3183,14 @@ function anyPanel(){return ['#menu','#care','#mole','#brick','#pc','#famPanel','
 function closePanels(){['#menu','#care','#mole','#brick','#pc','#famPanel','#ck','#netPanel'].forEach(s=>$(s).classList.add('hidden'));}
 
 /* ---------- HUD ---------- */
-const famEl=$('#fam');
+const famEl=$('#fam');if(store.get('kc_famc',true))document.body.classList.add('famc');
 // 수치: k=값 이름, good=높을수록 좋음, c=막대 색
 const GST={stamina:{l:'체력',good:1,c:'#5fd38d'},happy:{l:'신남',good:1,c:'#ff8fc0'},hunger:{l:'배고픔',c:'#ff9f43'},boredom:{l:'심심함',c:'#a98bff'},diaper:{l:'기저귀',c:'#4fb3ff'},pee:{l:'화장실',c:'#4fb3ff'},coffee:{l:'커피',good:1,c:'#b07a4f'}};
 function memStats(m){if(!m.kid)return m.coffee!=null?['stamina','coffee']:['stamina'];const s=['stamina','happy','hunger','boredom'];if(m.age<=3)s.push('diaper');else if(m.age<=9)s.push('pee');return s;}
 function statVal(m,k){return k==='coffee'?(m.coffee||0)*100:(m[k]||0);}
-function buildFamHUD(){famEl.innerHTML=me.members.map(m=>`<button class="mem" data-id="${m.id}"><span class="av${ROLE[m.role].l.length>3?' sm':''}" style="--c:${m.look.top}">${ROLE[m.role].l}</span><span class="fm-mi"><span class="fm-mh"><b></b><em class="fm-ag"></em><em class="fm-zn"></em></span><span class="fm-gs"></span><span class="fm-tg"></span></span><span class="st"></span></button>`).join('')+'<button class="fm-fold" aria-label="가족 상태 접기">접기 ▴</button>';for(const b of famEl.children)b._c={};updateHUD();}
+function buildFamHUD(){famEl.innerHTML=me.members.map(m=>`<button class="mem" data-id="${m.id}" title="${m.name}"><span class="av${ROLE[m.role].l.length>3?' sm':''}" style="--c:${m.look.top}">${ROLE[m.role].l}</span><span class="fm-mi"><span class="fm-mh"><b></b><em class="fm-ag"></em><em class="fm-zn"></em></span><span class="fm-gs"></span><span class="fm-tg"></span></span><span class="st"></span></button>`).join('')+'<button class="fm-fold" aria-label="가족 상태 접기">접기 ▴</button>';for(const b of famEl.children)b._c={};famFold(document.body.classList.contains('famc'),1);updateHUD();}
+// PC: 가족 패널 접기/펼치기(기억함). 처음엔 접힌 상태
+function famFold(on,quiet){document.body.classList.toggle('famc',!!on);const f=famEl.querySelector('.fm-fold');if(f&&!document.body.classList.contains('touch')){f.textContent=on?'자세히 ▾':'접기 ▴';f.setAttribute('aria-label',on?'가족 상태 자세히 보기':'가족 상태 접기');}if(!quiet)store.set('kc_famc',!!on);if(!on)updateHUD();}
 let famOpenT=0;const isTouch=()=>document.body.classList.contains('touch');
 famEl.addEventListener('pointerdown',()=>{if(famOpenT)famOpenT=performance.now();});let famHint=0;
 function famOpen(on){famEl.classList.toggle('open',!!on);famOpenT=on?performance.now():0;if(on)updateHUD();}
@@ -3192,7 +3205,7 @@ function memTags(m){const t=[];
     if(m.swim)t.push('수영복');if(m.wet)t.push('젖음');if(m.feet==='bare')t.push('맨발');}
   else{if(m.carrying)t.push((m.carrying.name||'아이')+' 안는 중');const hk=heldKids(m);if(hk.length)t.push('손잡기: '+hk.map(k=>k.name).join('·'));if(m.seat)t.push('쉬면서 체력 회복');if(m.swim)t.push('수영복');}
   return t.join(' · ');}
-famEl.onclick=e=>{if(e.target.closest('.fm-fold')){famOpen(false);return;}const b=e.target.closest('.mem');if(!b)return;
+famEl.onclick=e=>{if(e.target.closest('.fm-fold')){if(isTouch())famOpen(false);else famFold(!document.body.classList.contains('famc'));return;}const b=e.target.closest('.mem');if(!b)return;
   if(isTouch()){if(!famEl.classList.contains('open')){famOpen(true);return;}famOpen(false);}const m=me.members.find(x=>x.id===+b.dataset.id);if(m&&m!==game.ctrl){setControl(m);toast(`이제 ${RO(m.name)} 움직여요`,true);}};
 const KST={buy:'사 줘!',fallen:'울음',want:'놀자!',cling:'붙음',refuse:'안 가!',sleepy:'졸림',sleep:'쿨쿨',carried:'안김',sleepCarried:'안김',playwith:'같이 놀기',eat:'냠냠',hold:'손잡기'};
 const AST={sunbed:'선베드',pbench:'쉼섬 벤치',pc:'PC 게임',sofa:'쉼터',arcade:'오락 중',lie:'쉬는 중',massage:'안마',phone:'폰',cafe:'카페',bench:'보호자석'};
