@@ -2873,7 +2873,9 @@ function doAction(i){const btn=i?$('#bQ'):$('#bE');const want=btn.classList.cont
 
 /* ---------- 입력 ---------- */
 const keys=new Set();
-addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('select,input'))return;const k=e.key.toLowerCase();
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();
+  // 말하기 창에 글자 칸이 잡혀 있어도 방향키(위·아래, 칸이 비었을 땐 좌우까지)는 바로 걷기로 — 말한 뒤 방향키가 안 먹던 것
+  if(e.target.closest&&e.target.closest('select,input')){const t=e.target;if(t.id==='talkIn'&&(k==='arrowup'||k==='arrowdown'||((k==='arrowleft'||k==='arrowright')&&!t.value)))t.blur();else return;}
   if(['tab',' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();
   if(k==='escape'){closePanels();return;}if(anyPanel())return;keys.add(k);if(e.repeat)return;
   if(k==='e')doAction(0);if(k==='q')doAction(1);if(k==='g')toggleHold();if(k===' ')jump();if(k==='tab')cycleControl(e.shiftKey?-1:1);});
