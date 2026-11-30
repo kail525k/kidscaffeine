@@ -2661,7 +2661,7 @@ const M_GIR=pkTexMat('gir',TX_GIRAFFE),M_ZEB=pkTexMat('zeb',TX_ZEBRA),M_ZEBH=pkT
  postSign(['회전목마','아기부터 할머니까지'],C.entry.x+1.4,C.entry.z+0.1,0,{border:'#ff8fb1'});PKZ.push([G.position.x,G.position.z,4,4,'회전목마']);}
 
 /* ---------- 4. 디스코팡팡: 안쪽을 보는 둘레 소파·높은 등받이·손잡이·LED·출입구 ---------- */
-{const C={id:'pkDisco',name:'디스코팡팡',low:1,mode:'phase',minAge:4,board:9,run:30,happy:20,drainPS:0.2,tip:'등받이 손잡이 꽉!',
+{const C={id:'pkDisco',name:'디스코팡팡',low:1,mode:'phase',minAge:3,board:9,run:30,happy:20,drainPS:0.2,tip:'등받이 손잡이 꽉!',
    kl:['팡팡팡~!','꺄아 튕겨!','엉덩이 아파 ㅋㅋ','DJ 아저씨 한 번 더!'],al:['허리야~ ㅋㅋ','이거 왜 이렇게 재밌어','손잡이 꽉 잡아!','팡팡 간다~']};
  const G=C.G=pkGroup(32.8,-27.0);C.entry=pkL(C,0,6.2);
  cyl(5.6,5.8,0.45,'#3b3f55',0,0.22,0,G,40);cyl(4.3,4.5,0.5,'#2b2a33',0,0.65,0,G,24);
@@ -2688,7 +2688,7 @@ const M_GIR=pkTexMat('gir',TX_GIRAFFE),M_ZEB=pkTexMat('zeb',TX_ZEBRA),M_ZEBH=pkT
    const r=C.D.rotation.y,tw=Math.round(r/(Math.PI*2))*Math.PI*2;C.D.rotation.y+=(tw-r)*Math.min(1,dt*1.5);for(const n of neon)n.visible=true;};   // 멈출 때 출입구가 다시 남쪽으로
  block(G.position.x-3.35,G.position.x+3.35,G.position.z-4.2,G.position.z+3.35,9);pkDef(C);pkDone(G);
  sign(['디스코팡팡','DJ와 함께 팡팡!'],G.position.x,5.0,G.position.z-4.1,0,2.6,{border:'#ff5f8f',size:70});
- postSign(['디스코팡팡','4세 이상 · 어른 환영'],C.entry.x+1.4,C.entry.z+0.1,0,{border:'#ff5f8f'});PKZ.push([G.position.x,G.position.z,4,4.4,'디스코팡팡']);}
+ postSign(['디스코팡팡','3세 이상 · 가족 다 같이 OK'],C.entry.x+1.4,C.entry.z+0.1,0,{border:'#ff5f8f'});PKZ.push([G.position.x,G.position.z,4,4.4,'디스코팡팡']);}
 
 /* ---------- 5. 회전컵: 깊은 찻잔(손잡이·받침)·가운데 큰 주전자 ---------- */
 {const C={id:'pkCups',name:'회전컵',low:1,mode:'phase',minAge:2,board:8,run:26,happy:15,drainPS:0.08,tip:'가운데 핸들을 돌려요~',
