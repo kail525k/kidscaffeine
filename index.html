@@ -3586,13 +3586,24 @@ function step(dt){
 let last=performance.now(),hudT=0;
 // (#debug 전용) 프레임 구간별 시간 — 끊긴 프레임이 어디서 오래 걸렸는지 기록
 const FP=location.hash.startsWith('#debug')?{m:new Float64Array(12),worst:[],n:0}:null;const fpM=i=>{if(FP)FP.m[i]=performance.now();};
-function frame(now){const fms=now-last;const dt=Math.min(0.05,fms/1000);last=now;const t=now/1000;fpM(0);
+/* 화면 박자 맞추기: 60장을 못 그리는 기기에서 1/60초·1/30초 간격이 섞이면 걷는 모습이 울컥거림
+   → 그럴 땐 2칸(또는 화면이 빠르면 3·4칸)마다 한 번씩, 늘 같은 간격으로 그림. 여유가 생기면 다시 올려 봄. ?fps=full 은 끄기, ?fps=30 은 고정 */
+const PACE={k:1,vs:16.7,cmin:99,cn:0,prev:0,n:0,miss:0,wk:[],probe:false,noProbe:0,back:10,mode:(new URLSearchParams(location.search).get('fps')||'auto')};
+function paceSkip(now){const P=PACE;if(P.prev){const d=now-P.prev;if(d>3&&d<P.cmin)P.cmin=d;}P.prev=now;
+  if(++P.cn>=90){if(P.cmin<40)P.vs=clamp(P.cmin,4,34);P.cmin=99;P.cn=0;if(P.mode==='30')P.k=Math.max(1,Math.round(33.3/P.vs));}
+  return P.k>1&&now-last<(P.k-0.5)*P.vs;}
+function paceEnd(fms,work){const P=PACE;if(P.mode!=='auto'||fms>250)return;P.n++;if(fms>(P.k+0.5)*P.vs)P.miss++;P.wk.push(work);if(P.n<60)return;
+  const rate=P.miss/P.n,w=P.wk.sort((a,b)=>a-b)[Math.floor(P.wk.length*0.9)],now=performance.now();P.n=P.miss=0;P.wk.length=0;
+  if(rate>0.2&&(P.k+1)*P.vs<=34.5){P.k++;if(P.probe){P.noProbe=now+P.back*1000;P.back=Math.min(P.back*2,120);}P.probe=false;return;}
+  if(P.probe){P.probe=false;P.back=10;return;}
+  if(P.k>1&&now>P.noProbe&&w<(P.k-1)*P.vs*0.7){P.k--;P.probe=true;}}
+function frame(now){if(paceSkip(now)){requestAnimationFrame(frame);return;}const fms=now-last;const dt=Math.min(0.05,fms/1000);last=now;const t=now/1000;fpM(0);const _ws=performance.now();
   step(dt);fpM(1);netTick(dt);fpM(2);
   for(const m of all)syncMesh(m,dt,t);for(const s of staffs)syncMesh(s,dt,t);fpM(3);remoteSync(dt,t);crowdSync(dt,t);fpM(4);
   animWorld(t,dt);fpM(5);updateCamera(dt);cbTick();kuTick();prewarmTick();renderWorld();fpM(8);placeLabels();crowdLabels(dt);fpM(9);pvTick(dt,t);moleTick(dt);brickTick(dt);
   hudT-=dt;if(hudT<=0){hudT=0.2;updateHUD();refreshActs();clockTick();}
   if(game.chal&&!game.chal.done){const c=game.chal;$('#chal').textContent=`정글짐 챌린지 ${(game.t-c.t0).toFixed(1)}초`+(c.top?' · 꼭대기 통과':'')+(c.racer?` · ${c.racer.name} ${c.kidT!=null?c.kidT.toFixed(1)+'초 도착':'달리는 중'}`:'');}
-  toastTick(dt);phoneTick(dt);
+  toastTick(dt);phoneTick(dt);paceEnd(fms,performance.now()-_ws);
   if(FP){fpM(10);const M=FP.m,tot=M[10]-M[0];FP.n++;if(tot>18||fms>40){const r=(a,b)=>+(M[b]-M[a]).toFixed(1);FP.worst.push({t:+(now/1000).toFixed(2),gap:Math.round(fms),tot:+tot.toFixed(1),step:r(0,1),net:r(1,2),sync:r(2,3),remote:r(3,4),anim:r(4,5),warp:r(6,7),render:r(7,8),cam:r(5,6),labels:r(8,9),rest:r(9,10)});if(FP.worst.length>60)FP.worst.shift();}}
   requestAnimationFrame(frame);}
 
@@ -3905,7 +3916,7 @@ function netBoot(){NET.id=newId();crowdBuild();KTPL=RD.cars.map(c=>{const g=c.g.
   setTimeout(()=>{if(NET.mode==='sb'&&window.claude&&typeof window.claude.use==='function'){NET.mode='claude';NET.delay=600;}netConnect();},700);}
 
 parkCart();parkStroller();buildGrid();buildOthers();buildMyFamily(START);netBoot();
-if(location.hash.startsWith('#debug'))window.__kc={say,sitAt,reserveRide,startRide,releaseRide,goTo,chooseAct,GB,gbFind,PW,KU:{on:true},kuTick,CB,cbScan,cbDrop,FP,PR,SB,sbBuild,sbLive,sbCheck,warpApply,warpUndoAll,NET,CROWD,crowdSync,lodTick,showFam,hideFam,onNetInfo,onNetFar,realFams,netTick,remoteSync,netConnect,netLeave,talkSay,openTalk,closeTalk,openNet,renderNet,npcBalance,fams,NPCDEFS,zoneOf,goToFam,encMine,myInfo,TRr:TR,THREE,scene,renderer,camera,obs,navGrid:()=>grid,cellOf,buildGrid,WARP,seats:typeof seats!=='undefined'?seats:null,game,all,me,staffs,release,shoesOff,openCheckin,quickCheckin,sanitizeAndGo,enterInside,goHome,step,seats,cam,RIDES,route,candidates:()=>candidates(game.ctrl),doAction,setControl,kidsOf,openFam,setTab,endGame,ck,renderCk,startChal,fireCannon,stackBlocks,blowBubbles,ACT,D1,D2,D3,TUBE_IN,GYM_START,CANNONS,bowl,familyPhoto,THROW,PHOTO,CLANES,BOUNCE,startCare,gatherKids,SHOP,TOY,DESKS,COOK_ST,SK,FIRE,giveBalloon,TR,SHOW,SHOWSEATS,TSTAIR,trainAt,MENU,placeOrder,renderMenu,openMenu,PICKUP,CLAWS,MOLEM,MOLE,startClaw,clawDrop,TABLES,HOOPSEAT:()=>HOOPSEAT,startHoop,hoopShoot,BR,startBrick,endBrick,brickTick,RD,roadAt,stopDrive,pcSeats,openPC,PCGAMES,WASH,WSLOT,washBurst,careActions,NURSE_IN,TOILET_IN,CH_IN,SH_IN,TOWEL,BOOTHS,startNeed,BB,SUPER,SPIR:()=>SPIR,giveCoffee,startPour,COFFEE_SPOT,route:route,burstBalls,splash,WPS,WPX,rivAt,TORN:()=>TORN,camBtn,NJ,roomOf,RAFTC:()=>RAFTC,inWP,inDeep,setSwim,playTogether,ROLEPLAY,pullFamilyIn,gearOn};
+if(location.hash.startsWith('#debug'))window.__kc={say,sitAt,reserveRide,startRide,releaseRide,goTo,chooseAct,GB,gbFind,PW,KU:{on:true},kuTick,CB,cbScan,cbDrop,FP,PR,SB,sbBuild,sbLive,sbCheck,PACE,warpApply,warpUndoAll,NET,CROWD,crowdSync,lodTick,showFam,hideFam,onNetInfo,onNetFar,realFams,netTick,remoteSync,netConnect,netLeave,talkSay,openTalk,closeTalk,openNet,renderNet,npcBalance,fams,NPCDEFS,zoneOf,goToFam,encMine,myInfo,TRr:TR,THREE,scene,renderer,camera,obs,navGrid:()=>grid,cellOf,buildGrid,WARP,seats:typeof seats!=='undefined'?seats:null,game,all,me,staffs,release,shoesOff,openCheckin,quickCheckin,sanitizeAndGo,enterInside,goHome,step,seats,cam,RIDES,route,candidates:()=>candidates(game.ctrl),doAction,setControl,kidsOf,openFam,setTab,endGame,ck,renderCk,startChal,fireCannon,stackBlocks,blowBubbles,ACT,D1,D2,D3,TUBE_IN,GYM_START,CANNONS,bowl,familyPhoto,THROW,PHOTO,CLANES,BOUNCE,startCare,gatherKids,SHOP,TOY,DESKS,COOK_ST,SK,FIRE,giveBalloon,TR,SHOW,SHOWSEATS,TSTAIR,trainAt,MENU,placeOrder,renderMenu,openMenu,PICKUP,CLAWS,MOLEM,MOLE,startClaw,clawDrop,TABLES,HOOPSEAT:()=>HOOPSEAT,startHoop,hoopShoot,BR,startBrick,endBrick,brickTick,RD,roadAt,stopDrive,pcSeats,openPC,PCGAMES,WASH,WSLOT,washBurst,careActions,NURSE_IN,TOILET_IN,CH_IN,SH_IN,TOWEL,BOOTHS,startNeed,BB,SUPER,SPIR:()=>SPIR,giveCoffee,startPour,COFFEE_SPOT,route:route,burstBalls,splash,WPS,WPX,rivAt,TORN:()=>TORN,camBtn,NJ,roomOf,RAFTC:()=>RAFTC,inWP,inDeep,setSwim,playTogether,ROLEPLAY,pullFamilyIn,gearOn};
 requestAnimationFrame(frame);
 }
 </script>
