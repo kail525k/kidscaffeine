@@ -531,6 +531,194 @@ const climbAt=p=>CLIMBS.find(c=>inRect(p,c));
 function rampUnder(p,y,rr,tall){for(const r of RAMPS){const dx=r.bx-r.ax,dz=r.bz-r.az,L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L,t=((p.x-r.ax)*ux+(p.z-r.az)*uz)/L;if(t<0||t>1)continue;
   const lx=r.ax+ux*L*t,lz=r.az+uz*L*t;if(Math.hypot(p.x-lx,p.z-lz)>r.w/2+rr*0.5)continue;const R=rampAt({x:lx,z:lz},undefined,r);if(R.h>y+0.45&&R.h<y+tall)return R;}return null;}
 
+const {scLater,scPump,scPart,scMesh,SCM,SCM_Z,SCM_G,scHorse,scRecolor,SCx,SCQ,SCG,scPending,scGiraffeBody,scGiraffeHead,scGiraffeLeg,scElephantBody,scElephantHead,scElephantLeg,scLionBody,scLionHead,scLionLeg,scZebraBody,scZebraHead,scZebraLeg,scBearBody,scBearHead,scBearLeg}=(()=>{
+/* ---------- 조각(SDF) 모델: 부드러운 덩어리를 녹여 붙여 한 몸으로 만들고, 무늬는 꼭짓점 색으로 ---------- */
+// 조각 {t:'e' 타원체 c,r,rot | t:'c' 둥근 원뿔 a,b,r1,r2, k: 붙임 부드러움, col:[r,g,b]|fn(x,y,z), hard: 각지게 붙임}
+function SCx(h){const n=parseInt(h.slice(1),16);return [((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255].map(c=>Math.pow(c,2.2));}
+function scRot(rx,ry,rz){const cx=Math.cos(rx),sx=Math.sin(rx),cy=Math.cos(ry),sy=Math.sin(ry),cz=Math.cos(rz),sz=Math.sin(rz);
+  // R = Ry*Rx*Rz (YXZ), 역행렬 = 전치
+  const m00=cy*cz+sy*sx*sz,m01=-cy*sz+sy*sx*cz,m02=sy*cx,m10=cx*sz,m11=cx*cz,m12=-sx,m20=-sy*cz+cy*sx*sz,m21=sy*sz+cy*sx*cz,m22=cy*cx;return [m00,m10,m20,m01,m11,m21,m02,m12,m22];}
+function scPrep(P){for(const q of P){if(typeof q.col==='string')q.col=SCx(q.col);q.k=q.k??0.08;
+  if(q.t==='e'&&q.rot)q.m=scRot(...q.rot);
+  if(q.t==='c'){q.ba=[q.b[0]-q.a[0],q.b[1]-q.a[1],q.b[2]-q.a[2]];q.bb=q.ba[0]**2+q.ba[1]**2+q.ba[2]**2;}
+  const R=q.t==='e'?Math.max(...q.r):Math.max(q.r1,q.r2);q.lo=q.t==='e'?q.c.map(v=>v-R):q.a.map((v,i)=>Math.min(v,q.b[i])-R);q.hi=q.t==='e'?q.c.map(v=>v+R):q.a.map((v,i)=>Math.max(v,q.b[i])+R);}return P;}
+function scD(q,x,y,z){if(q.t==='e'){let px=x-q.c[0],py=y-q.c[1],pz=z-q.c[2];if(q.m){const m=q.m,a=m[0]*px+m[1]*py+m[2]*pz,b=m[3]*px+m[4]*py+m[5]*pz,c=m[6]*px+m[7]*py+m[8]*pz;px=a;py=b;pz=c;}
+    const rx=q.r[0],ry=q.r[1],rz=q.r[2],k0=Math.sqrt((px/rx)**2+(py/ry)**2+(pz/rz)**2),k1=Math.sqrt((px/(rx*rx))**2+(py/(ry*ry))**2+(pz/(rz*rz))**2);return k1>1e-9?k0*(k0-1)/k1:-Math.min(rx,ry,rz);}
+  const px=x-q.a[0],py=y-q.a[1],pz=z-q.a[2],ba=q.ba;let h=(px*ba[0]+py*ba[1]+pz*ba[2])/q.bb;h=h<0?0:h>1?1:h;const dx=px-ba[0]*h,dy=py-ba[1]*h,dz=pz-ba[2]*h;return Math.sqrt(dx*dx+dy*dy+dz*dz)-(q.r1+(q.r2-q.r1)*h);}
+function scBox(q,x,y,z){const dx=Math.max(q.lo[0]-x,0,x-q.hi[0]),dy=Math.max(q.lo[1]-y,0,y-q.hi[1]),dz=Math.max(q.lo[2]-z,0,z-q.hi[2]);return Math.sqrt(dx*dx+dy*dy+dz*dz);}
+function scF(P,x,y,z){let d=1e9;for(const q of P){if(d<1e8&&scBox(q,x,y,z)>d+q.k)continue;const e=scD(q,x,y,z);if(q.hard||q.k<=0)d=Math.min(d,e);else{const h=Math.max(q.k-Math.abs(d-e),0)/q.k;d=Math.min(d,e)-h*h*q.k*0.25;}}return d;}
+function scCol(P,x,y,z,tau0,out){let best=1e9;for(const q of P){q._e=1e9;if(scBox(q,x,y,z)>best+0.5)continue;const e=scD(q,x,y,z);q._e=e;if(e<best)best=e;}
+  let r=0,g=0,b=0,w=0,p0=0,p1=0;const gw=out.gw;if(gw)gw.fill(0);for(const q of P){if(q.paint||q.hard)continue;const tau=Math.max(tau0,q.k*0.3),t=q._e-best;if(t>tau*5)continue;const ww=Math.exp(-t/tau),c=typeof q.col==='function'?q.col(x,y,z):q.col;r+=c[0]*ww;g+=c[1]*ww;b+=c[2]*ww;w+=ww;
+    if(q.pat){const p=q.pat(x,y,z);p0+=p[0]*ww;p1+=p[1]*ww;}if(gw&&q.grp!=null)gw[q.grp]+=ww;}
+  if(w>0){r/=w;g/=w;b/=w;p0/=w;p1/=w;if(gw)for(let i=0;i<4;i++)gw[i]/=w;}
+  // 덧칠 조각(코·발굽·발톱·주둥이 등): 그 조각 둘레만 또렷하게 제 색으로
+  const pb=Math.max(0.012,tau0*1.1);for(const q of P){if(!(q.paint||q.hard)||q._e>pb)continue;const t=Math.min(1,Math.max(0,(pb-q._e)/pb)),a=t*t*(3-2*t),c=typeof q.col==='function'?q.col(x,y,z):q.col;
+    r+=(c[0]-r)*a;g+=(c[1]-g)*a;b+=(c[2]-b)*a;const pp=q.pat?q.pat(x,y,z):[p0,0];p0+=(pp[0]-p0)*a;p1+=(pp[1]-p1)*a;if(gw){for(let i=0;i<4;i++)gw[i]*=1-a;if(q.grp!=null)gw[q.grp]+=a;}}
+  out[0]=r;out[1]=g;out[2]=b;out[3]=p0;out[4]=p1;}
+// 표면 그물(surface nets) + 두 단계 격자(표면 근처만 촘촘히 계산)
+let SC_DL=Infinity,SC_N=0;
+function* scMeshGen(P,res=40,extra){if(P.some(q=>q.fine)){const M=P.filter(q=>!q.fine),Fp=P.filter(q=>q.fine).map(q=>({...q,fine:0}));M.eyes=P.eyes;const fg=yield* scMeshGen(Fp,Math.min(res,0.028));return yield* scMeshGen(M,res,(extra||[]).concat([fg]));}scPrep(P);const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(const q of P)for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],q.lo[i]);hi[i]=Math.max(hi[i],q.hi[i]);}
+  const ext=Math.max(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2]),h=res<1?res:ext/res;for(let i=0;i<3;i++){lo[i]-=h*2;hi[i]+=h*2;}
+  const B=3,nx=Math.ceil((hi[0]-lo[0])/h/B)*B+1,ny=Math.ceil((hi[1]-lo[1])/h/B)*B+1,nz=Math.ceil((hi[2]-lo[2])/h/B)*B+1,F=new Float32Array(nx*ny*nz),I=(i,j,k)=>i+nx*(j+ny*k);
+  const cx=(nx-1)/B+1,cy=(ny-1)/B+1,cz=(nz-1)/B+1,Fc=new Float32Array(cx*cy*cz);
+  for(let k=0;k<cz;k++){for(let j=0;j<cy;j++)for(let i=0;i<cx;i++)Fc[i+cx*(j+cy*k)]=scF(P,lo[0]+i*B*h,lo[1]+j*B*h,lo[2]+k*B*h);if(performance.now()>SC_DL)yield;}
+  const band=B*h*1.732*1.6,c=new Float32Array(8);
+  for(let k=0;k<cz-1;k++){if(performance.now()>SC_DL)yield;for(let j=0;j<cy-1;j++)for(let i=0;i<cx-1;i++){let mn=1e9;for(let t=0;t<8;t++){const v=Fc[(i+(t&1))+cx*((j+(t>>1&1))+cy*(k+(t>>2&1)))];c[t]=v;mn=Math.min(mn,Math.abs(v));}
+    const far=mn>band;for(let c2=0;c2<=B;c2++)for(let b2=0;b2<=B;b2++)for(let a2=0;a2<=B;a2++){const gi=i*B+a2,gj=j*B+b2,gk=k*B+c2,id=I(gi,gj,gk);
+      if(far){const u=a2/B,v=b2/B,w=c2/B;F[id]=((c[0]*(1-u)+c[1]*u)*(1-v)+(c[2]*(1-u)+c[3]*u)*v)*(1-w)+((c[4]*(1-u)+c[5]*u)*(1-v)+(c[6]*(1-u)+c[7]*u)*v)*w;}
+      else F[id]=scF(P,lo[0]+gi*h,lo[1]+gj*h,lo[2]+gk*h);}}}
+  const vid=new Int32Array(nx*ny*nz).fill(-1),pos=[],ix=[],E=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]],co=[[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]],v=new Float32Array(8),gc=[];
+  for(let k=0;k<nz-1;k++)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){let m=0;for(let q=0;q<8;q++){v[q]=F[I(i+co[q][0],j+co[q][1],k+co[q][2])];if(v[q]<0)m|=1<<q;}
+    if(m===0||m===255)continue;let sx=0,sy=0,sz=0,n=0;for(const [a,b] of E){if((v[a]<0)===(v[b]<0))continue;const t=v[a]/(v[a]-v[b]);sx+=co[a][0]+(co[b][0]-co[a][0])*t;sy+=co[a][1]+(co[b][1]-co[a][1])*t;sz+=co[a][2]+(co[b][2]-co[a][2])*t;n++;}
+    vid[I(i,j,k)]=pos.length/3;pos.push(lo[0]+(i+sx/n)*h,lo[1]+(j+sy/n)*h,lo[2]+(k+sz/n)*h);gc.push(i,j,k,sx/n,sy/n,sz/n);}
+  const C=(i,j,k)=>vid[I(i,j,k)];
+  for(let k=1;k<nz-1;k++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const f0=F[I(i,j,k)]<0;
+    if((F[I(i+1,j,k)]<0)!==f0){const a=C(i,j-1,k-1),b=C(i,j,k-1),c=C(i,j,k),d=C(i,j-1,k);if(a>=0&&b>=0&&c>=0&&d>=0){if(f0)ix.push(a,b,c,a,c,d);else ix.push(a,c,b,a,d,c);}}
+    if((F[I(i,j+1,k)]<0)!==f0){const a=C(i-1,j,k-1),b=C(i,j,k-1),c=C(i,j,k),d=C(i-1,j,k);if(a>=0&&b>=0&&c>=0&&d>=0){if(f0)ix.push(a,c,b,a,d,c);else ix.push(a,b,c,a,c,d);}}
+    if((F[I(i,j,k+1)]<0)!==f0){const a=C(i-1,j-1,k),b=C(i,j-1,k),c=C(i,j,k),d=C(i-1,j,k);if(a>=0&&b>=0&&c>=0&&d>=0){if(f0)ix.push(a,b,c,a,c,d);else ix.push(a,c,b,a,d,c);}}}
+  // 법선: 격자 기울기를 삼선형 보간(값싸고 매끈함)
+  const D=[nx,ny,nz],G=(i,j,k,ax)=>{const p=[i,j,k],a=[i,j,k],b=[i,j,k];a[ax]=Math.max(0,p[ax]-1);b[ax]=Math.min(D[ax]-1,p[ax]+1);return F[I(b[0],b[1],b[2])]-F[I(a[0],a[1],a[2])];};
+  if(performance.now()>SC_DL)yield;const nv=pos.length/3,nor=new Float32Array(nv*3),col=new Float32Array(nv*3),pat=P.some(q=>q.pat)?new Float32Array(nv*2):null,o=[0,0,0,0,0],gg=[0,0,0],GW=P.some(q=>q.grp!=null)?new Float32Array(nv*4):null;if(GW)o.gw=new Float32Array(4);
+  for(let t=0;t<nv;t++){const i=gc[t*6],j=gc[t*6+1],k=gc[t*6+2],u=gc[t*6+3],vv=gc[t*6+4],w=gc[t*6+5];for(let ax=0;ax<3;ax++){let s=0;for(let q=0;q<8;q++){const a=q&1,b=q>>1&1,d=q>>2&1;s+=G(i+a,j+b,k+d,ax)*(a?u:1-u)*(b?vv:1-vv)*(d?w:1-w);}gg[ax]=s;}
+    const L=Math.hypot(gg[0],gg[1],gg[2])||1;nor[t*3]=gg[0]/L;nor[t*3+1]=gg[1]/L;nor[t*3+2]=gg[2]/L;scCol(P,pos[t*3],pos[t*3+1],pos[t*3+2],h*0.55,o);col[t*3]=o[0];col[t*3+1]=o[1];col[t*3+2]=o[2];if(pat){pat[t*2]=o[3];pat[t*2+1]=o[4];}if(GW)GW.set(o.gw,t*4);if((t&511)===511&&performance.now()>SC_DL)yield;}
+  let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(nv>65535?new THREE.Uint32BufferAttribute(ix,1):new THREE.Uint16BufferAttribute(ix,1));if(pat)g.setAttribute('pat',new THREE.BufferAttribute(pat,2));if(GW)g.setAttribute('gw',new THREE.BufferAttribute(GW,4));
+  const ex=(extra||[]).concat((P.eyes||[]).map(e=>scEyeAt(P,...e)));if(ex.length)g=scJoin([g,...ex]);g.computeBoundingSphere();return g;}
+function scMesh(P,res,extra){const d=SC_DL;SC_DL=Infinity;const it=scMeshGen(P,res,extra);let r;while(!(r=it.next()).done);SC_DL=d;return r.value;}
+function scJoin(L){let nv=0,ni=0;const hp=!!L[0].attributes.pat,hw=!!L[0].attributes.gw;for(const g of L){nv+=g.attributes.position.count;ni+=g.index.count;}const P=new Float32Array(nv*3),N=new Float32Array(nv*3),C=new Float32Array(nv*3),T=hp?new Float32Array(nv*2):null,W4=hw?new Float32Array(nv*4):null,X=nv>65535?new Uint32Array(ni):new Uint16Array(ni);let vo=0,io=0;
+  for(const g of L){P.set(g.attributes.position.array,vo*3);N.set(g.attributes.normal.array,vo*3);C.set(g.attributes.color.array,vo*3);if(T&&g.attributes.pat)T.set(g.attributes.pat.array,vo*2);if(W4&&g.attributes.gw)W4.set(g.attributes.gw.array,vo*4);const a=g.index.array;for(let i=0;i<a.length;i++)X[io+i]=a[i]+vo;io+=a.length;vo+=g.attributes.position.count;}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));if(T)g.setAttribute('pat',new THREE.BufferAttribute(T,2));if(W4)g.setAttribute('gw',new THREE.BufferAttribute(W4,4));g.setIndex(new THREE.BufferAttribute(X,1));return g;}
+// 같은 모양에 색만 바꾼 복사본(무리 색 a → b)
+function scRecolor(g,A,B){const c=g.attributes.color.array,w=g.attributes.gw.array,n=c.length/3,o=new Float32Array(c.length);for(let i=0;i<n;i++)for(let j=0;j<3;j++){let v=c[i*3+j];for(let k=0;k<4;k++)v+=w[i*4+k]*(B[k][j]-A[k][j]);o[i*3+j]=Math.max(0,v);}
+  const r=new THREE.BufferGeometry();for(const k of ['position','normal'])r.setAttribute(k,g.attributes[k]);r.setAttribute('color',new THREE.BufferAttribute(o,3));r.setIndex(g.index);r.boundingSphere=g.boundingSphere;return r;}
+// 눈은 머리 겉면에 알맞게 반쯤 묻히도록 자리를 찾아 붙임
+function scEyeAt(P,x,y,z,r,dx=null){const s=Math.sign(x)||0,d=dx||[s*0.35,0.12,1],L=Math.hypot(...d);const u=d.map(v=>v/L);let a=-0.6,b=0.6;
+  for(let i=0;i<30;i++){const m=(a+b)/2;if(scF(P,x+u[0]*m,y+u[1]*m,z+u[2]*m)<0)a=m;else b=m;}const t=a-r*0.42;return scEyeGeo(x+u[0]*t,y+u[1]*t,z+u[2]*t,r,s*0.15,0.5,0.85);}
+// 반짝이는 눈(까만 눈동자 + 하얀 빛점) — 머리 그물에 합쳐 그리기 한 번
+function scEyeGeo(x,y,z,r,lx=0,ly=0.5,lz=0.86){const g=new THREE.SphereGeometry(r,14,10);g.deleteAttribute('uv');const n=g.attributes.normal,c=new Float32Array(n.count*3),L=Math.hypot(lx,ly,lz);
+  for(let i=0;i<n.count;i++){const d=(n.getX(i)*lx+n.getY(i)*ly+n.getZ(i)*lz)/L,t=Math.min(1,Math.max(0,(d-0.88)/0.06));const v=0.012+t*0.9;c[i*3]=v;c[i*3+1]=v;c[i*3+2]=v;}
+  g.setAttribute('color',new THREE.BufferAttribute(c,3));g.translate(x,y,z);return g;}
+// 만들 일 줄: 프레임마다 몇 ms씩만 써서 끊김 없이 만들고, 다 되면 붙임
+const SCQ=[],SCW={};let scCur=null;
+function scLater(key,fn,res,cb){if(SCG[key]){cb(SCG[key]);return;}if(SCW[key]){SCW[key].push(cb);return;}SCW[key]=[cb];SCQ.push({key,fn,res});}
+function scPump(ms){const t0=performance.now();SC_DL=t0+ms;while(performance.now()<SC_DL){if(!scCur){const j=SCQ.shift();if(!j)break;const P=j.fn();scCur={j,it:scMeshGen(P,j.res)};}
+    const r=scCur.it.next();if(r.done){const k=scCur.j.key;SCG[k]=r.value;const w=SCW[k]||[];delete SCW[k];scCur=null;for(const cb of w)cb(SCG[k]);}}SC_DL=Infinity;return SCQ.length+(scCur?1:0);}
+function scVorMat(c1,c2){const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.6,metalness:0}),A=new THREE.Color(c1),B2=new THREE.Color(c2);
+  m.onBeforeCompile=s=>{s.uniforms.uP1={value:A};s.uniforms.uP2={value:B2};s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 pat;varying vec2 vPat;varying vec3 vOP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvPat=pat;vOP=transformed;');
+    s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+uniform vec3 uP1,uP2;varying vec2 vPat;varying vec3 vOP;
+vec3 scH3(vec3 p){p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6)));return fract(sin(p)*43758.5453);}`).replace('#include <color_fragment>',`#include <color_fragment>
+if(vPat.y>0.01){vec3 x=vOP/max(vPat.x,0.01),p=floor(x),f=fract(x);float d1=8.,d2=8.,id=0.;
+for(int k=-1;k<=1;k++)for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec3 bb=vec3(float(i),float(j),float(k)),r=bb+scH3(p+bb)*0.8+0.1-f;float d=dot(r,r);if(d<d1){d2=d1;d1=d;id=scH3(p+bb+3.1).x;}else if(d<d2)d2=d;}
+float e=sqrt(d2)-sqrt(d1),aa=max(fwidth(e)*0.9,1e-3);diffuseColor.rgb=mix(diffuseColor.rgb,mix(uP1,uP2,id),smoothstep(0.14-aa,0.14+aa,e)*clamp(vPat.y,0.,1.));}`);};
+  m.customProgramCacheKey=()=>'scvor'+c1+c2;return m;}
+function scPatMat(hex,bias=0){const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.6,metalness:0}),pc=new THREE.Color(hex);
+  m.onBeforeCompile=s=>{s.uniforms.uPat={value:pc};s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 pat;varying vec2 vPat;').replace('#include <begin_vertex>','#include <begin_vertex>\nvPat=pat;');
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uPat;varying vec2 vPat;').replace('#include <color_fragment>','#include <color_fragment>\nfloat pf=sin(vPat.x)-'+bias.toFixed(3)+';float pa=max(fwidth(pf)*0.9,1e-4);diffuseColor.rgb=mix(diffuseColor.rgb,uPat,smoothstep(-pa,pa,pf)*clamp(vPat.y,0.,1.));');};
+  m.customProgramCacheKey=()=>'scpat'+hex+bias;return m;}
+/* ---------- 사파리 동물 조각(몸통·머리·다리를 각각 한 덩어리로) ---------- */
+const SCM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.6,metalness:0});
+const SCG={};
+function scGeo(key,fn,res){if(SCG[key])return SCG[key];return SCG[key]=scMesh(fn(),res);}
+function scHash(x,y,z){const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s);}
+function scLerp(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];}
+function scSm(e0,e1,x){const t=Math.min(1,Math.max(0,(x-e0)/(e1-e0)));return t*t*(3-2*t);}
+// 눈: 까만 눈동자 + 반짝이 점(조각에 딱 붙임)
+function scEye(P,x,y,z,r){(P.eyes||(P.eyes=[])).push([x,y,z,r]);}
+const E=(c,r,col,k,o={})=>({t:'e',c,r,col,k,...o}),Cn=(a,b,r1,r2,col,k,o={})=>({t:'c',a,b,r1,r2,col,k,...o});
+// 기린 무늬: 3D 보로노이 조각(밝은 그물선 + 갈색 조각)
+const G_BASE=SCx('#f3dcae'),G_PATCH=[SCx('#b86a2c'),SCx('#c47a35'),SCx('#a85f28')];
+function girPat(x,y,z,sc=0.3){const X=x/sc,Y=y/sc,Z=z/sc,ix=Math.floor(X),iy=Math.floor(Y),iz=Math.floor(Z);let d1=9,d2=9,id=0;
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){const cx=ix+a,cy=iy+b,cz=iz+c,px=cx+scHash(cx,cy,cz)*0.8+0.1,py=cy+scHash(cy,cz,cx)*0.8+0.1,pz=cz+scHash(cz,cx,cy)*0.8+0.1;
+    const d=Math.hypot(X-px,Y-py,Z-pz);if(d<d1){d2=d1;d1=d;id=scHash(cx+3,cy+7,cz+1);}else if(d<d2)d2=d;}
+  return scLerp(G_BASE,G_PATCH[(id*3)|0],scSm(0.1,0.2,d2-d1));}
+const Z_W=SCx('#f3f0e8'),Z_B=SCx('#26262a');
+function zebStripe(v,w=0.0){return scLerp(Z_W,Z_B,scSm(w-0.28,w+0.28,Math.sin(v)));}
+// ---------- 기린 ----------
+function scGiraffeBody(){const B=G_BASE,GP=(x,y,z)=>[0.3,scSm(1.72,1.95,y)],q=(o)=>(o.pat=o.pat||GP,o);
+  const P=[E([0,2.42,-0.05],[0.48,0.54,1.02],B,0.1,{rot:[-0.1,0,0]}),E([0,2.55,0.62],[0.46,0.56,0.52],B,0.25),E([0,2.85,0.72],[0.34,0.42,0.4],B,0.25),E([0,2.42,-0.82],[0.44,0.5,0.44],B,0.25),
+    E([0.27,2.2,0.7],[0.19,0.42,0.27],B,0.15),E([-0.27,2.2,0.7],[0.19,0.42,0.27],B,0.15),E([0.27,2.15,-0.8],[0.21,0.45,0.32],B,0.15),E([-0.27,2.15,-0.8],[0.21,0.45,0.32],B,0.15),
+    Cn([0,2.85,0.92],[0,4.55,1.5],0.33,0.16,B,0.3),Cn([0,3.02,0.7],[0,4.55,1.33],0.065,0.05,SCx('#8a5527'),0.05,{fine:1}),
+    Cn([0,2.55,-1.05],[0,1.72,-1.36],0.045,0.03,B,0.06,{fine:1}),E([0,1.6,-1.38],[0.07,0.15,0.07],SCx('#3d2a1c'),0.05,{fine:1,paint:1})];for(const o of P)if(o.col===B)q(o);return P;}
+function scGiraffeHead(){const B=G_BASE;const M=SCx('#ecd0a2'),K=SCx('#5a3b22');
+  const P=[E([0,0.03,0.02],[0.19,0.2,0.27],B,0.1),E([0,-0.06,0.33],[0.13,0.125,0.2],M,0.14,{paint:1}),
+    Cn([0.08,0.16,-0.06],[0.1,0.37,-0.09],0.035,0.028,B,0.06),Cn([-0.08,0.16,-0.06],[-0.1,0.37,-0.09],0.035,0.028,B,0.06),E([0.1,0.4,-0.09],[0.05,0.05,0.05],K,0.03,{paint:1}),E([-0.1,0.4,-0.09],[0.05,0.05,0.05],K,0.03,{paint:1}),
+    E([0.22,0.12,-0.08],[0.13,0.045,0.06],M,0.04,{rot:[0,0,-0.45]}),E([-0.22,0.12,-0.08],[0.13,0.045,0.06],M,0.04,{rot:[0,0,0.45]}),
+    E([0.05,-0.02,0.51],[0.022,0.018,0.02],K,0,{hard:1}),E([-0.05,-0.02,0.51],[0.022,0.018,0.02],K,0,{hard:1})];
+  for(const o of P)if(o.col===B)o.pat=()=>[0.11,1];scEye(P,0.155,0.07,0.15,0.045);scEye(P,-0.155,0.07,0.15,0.045);return P;}
+function scLegP(L,r0,r1,col,hoof,o={}){const kz=o.kz??0.03;const P=[Cn([0,0.05,0],[0,-L*0.5,kz],r0,r1*1.15,col,0.1),E([0,-L*0.52,kz],[r1*1.25,r1*1.45,r1*1.3],col,0.08),
+    Cn([0,-L*0.52,kz],[0,-L*0.92,0],r1*1.05,r1*0.85,col,0.08),E([0,-L*0.92,0.005],[r1*1.05,r1*1.05,r1*1.05],col,0.05)];
+  if(hoof)P.push(Cn([0,-L*0.94,0.01],[0,-L+0.035,0.03],r1*0.95,r1*1.12,hoof,0.02,{paint:1}));return P;}
+function scGiraffeLeg(L){const P=scLegP(L,0.15,0.075,G_BASE,SCx('#3b2a20'));for(const o of P)if(!o.paint)o.pat=(x,y,z)=>[0.15,scSm(-L*0.6,-L*0.35,y)];return P;}
+// ---------- 코끼리 ----------
+function scElephantBody(){const G=(x,y,z)=>{const n=0.93+0.07*Math.sin(x*7+z*5)*Math.sin(y*6);const c=SCx('#8f9397');return [c[0]*n,c[1]*n,c[2]*n];};
+  return [E([0,2.38,-0.05],[0.98,1.02,1.6],G,0.1),E([0,2.6,0.72],[0.92,0.96,0.82],G,0.4),E([0,2.42,-1.0],[0.88,0.92,0.72],G,0.4),E([0,1.82,-0.05],[0.82,0.55,1.25],G,0.4),
+    E([0.6,1.95,0.95],[0.42,0.62,0.48],G,0.3),E([-0.6,1.95,0.95],[0.42,0.62,0.48],G,0.3),E([0.6,1.9,-1.0],[0.42,0.64,0.5],G,0.3),E([-0.6,1.9,-1.0],[0.42,0.64,0.5],G,0.3),
+    Cn([0,2.55,-1.6],[0,1.62,-1.98],0.06,0.04,G,0.08,{fine:1}),E([0,1.52,-2.0],[0.08,0.14,0.08],SCx('#4c4f53'),0.05,{fine:1,paint:1})];}
+function scElephantHead(){const G=SCx('#8f9397'),I=SCx('#c9a7a8'),T=SCx('#f2e8cf');const P=[E([0,0.1,0.05],[0.6,0.64,0.58],G,0.1),E([0,0.38,0.15],[0.44,0.36,0.4],G,0.25),
+    E([0.3,-0.14,0.26],[0.3,0.32,0.34],G,0.2),E([-0.3,-0.14,0.26],[0.3,0.32,0.34],G,0.2)];
+  const tp=[[0,-0.05,0.5],[0,-0.5,0.78],[0,-0.98,0.9],[0,-1.4,0.93],[0,-1.7,1.05],[0,-1.84,1.26]],tr=[0.3,0.24,0.19,0.155,0.13,0.12];
+  for(let k=0;k<tp.length-1;k++)P.push(Cn(tp[k],tp[k+1],tr[k],tr[k+1],G,0.12));P.push(E([0,-1.86,1.3],[0.13,0.1,0.13],G,0.06));
+  for(const s of [-1,1]){const ry=s*0.42,nx=Math.cos(ry)*s,nz=-Math.sin(ry)*s;
+    P.push(E([s*0.74,-0.05,-0.1],[0.15,0.92,0.78],G,0.1,{rot:[-0.1,ry,s*0.1]}));
+    P.push(E([s*0.74-nx*0.06,-0.08,-0.1-nz*0.06],[0.07,0.72,0.6],I,0.02,{paint:1,rot:[-0.1,ry,s*0.1]}));
+    P.push(Cn([s*0.26,-0.42,0.52],[s*0.37,-0.74,0.98],0.075,0.03,T,0.04,{paint:1}));scEye(P,s*0.45,0.17,0.5,0.058);}
+  return P;}
+function scElephantLeg(L){const G=SCx('#8f9397'),T=SCx('#efe3c8');const P=[Cn([0,0.1,0],[0,-L+0.14,0],0.4,0.36,G,0.1),E([0,-L+0.14,0.02],[0.41,0.14,0.43],G,0.12)];
+  for(const x of [-0.18,0,0.18])P.push(E([x,-L+0.09,0.36],[0.085,0.075,0.06],T,0,{hard:1}));return P;}
+// ---------- 사자 ----------
+const LI=SCx('#d9a552'),LI_C=SCx('#f1d6a3'),LI_M=SCx('#8b5330'),LI_M2=SCx('#a3643a'),LI_D=SCx('#4e3020');
+function scLionBody(){const B=(x,y,z)=>scLerp(LI,LI_C,scSm(0.82,0.68,y));
+  return [E([0,0.98,-0.05],[0.35,0.39,0.84],B,0.1),E([0,1.05,0.5],[0.39,0.44,0.42],B,0.25),E([0.21,0.9,0.55],[0.15,0.3,0.2],B,0.15),E([-0.21,0.9,0.55],[0.15,0.3,0.2],B,0.15),
+    E([0.21,0.95,-0.6],[0.18,0.33,0.28],B,0.15),E([-0.21,0.95,-0.6],[0.18,0.33,0.28],B,0.15),
+    Cn([0,1.02,-0.8],[0,0.72,-1.28],0.05,0.04,B,0.06,{fine:1}),Cn([0,0.72,-1.28],[0,0.52,-1.52],0.04,0.035,B,0.04,{fine:1}),E([0,0.45,-1.57],[0.09,0.13,0.09],LI_D,0.04,{fine:1,paint:1})];}
+function scLionHead(male){const P=[];
+  if(male){const MC=(x,y,z)=>scLerp(LI_M,LI_M2,0.5+0.5*Math.sin(x*11+y*7)*Math.sin(y*9-z*6));P.push(E([0,0,-0.13],[0.52,0.55,0.38],MC,0.1));
+    for(let k=0;k<16;k++){const a=k/16*Math.PI*2+0.1,rr=0.5+0.05*Math.sin(k*2.3),s=0.17+0.035*Math.sin(k*3.7);P.push(E([Math.cos(a)*rr,Math.sin(a)*rr*1.05-0.03,-0.1-(k%2)*0.06],[s,s*1.25,0.2],MC,0.07,{rot:[0,0,a-Math.PI/2]}));}
+    for(let k=0;k<10;k++){const a=k/10*Math.PI*2+0.3,rr=0.36;P.push(E([Math.cos(a)*rr,Math.sin(a)*rr-0.02,-0.3],[0.16,0.18,0.18],MC,0.08));}
+    P.push(E([0,-0.42,-0.02],[0.3,0.3,0.28],MC,0.15));}
+  P.push(E([0,0,0.15],[0.3,0.29,0.29],LI,male?0.06:0.1),E([0,0.1,0.33],[0.2,0.07,0.08],LI,0.12),E([0.08,-0.12,0.42],[0.11,0.09,0.1],LI_C,0.08,{paint:1}),E([-0.08,-0.12,0.42],[0.11,0.09,0.1],LI_C,0.08,{paint:1}),
+    E([0,-0.2,0.36],[0.1,0.07,0.08],LI_C,0.08,{paint:1}),E([0,-0.015,0.5],[0.07,0.048,0.045],SCx('#3a2b24'),0.02,{paint:1}));
+  for(const s of [-1,1]){P.push(E([s*0.21,0.25,0.06],[0.09,0.09,0.05],LI,0.06),E([s*0.215,0.25,0.085],[0.055,0.055,0.03],LI_D,0.02,{paint:1}));scEye(P,s*0.12,0.08,0.38,0.04);}
+  return P;}
+function scLionLeg(L){const B=(x,y,z)=>scLerp(LI,LI_C,scSm(-L+0.18,-L+0.1,y));return [Cn([0,0.05,0],[0,-L+0.1,0.02],0.13,0.1,B,0.08),E([0,-L+0.08,0.05],[0.12,0.08,0.15],B,0.08)];}
+// ---------- 얼룩말 ----------
+const ZP=(f,amt=1)=>(x,y,z)=>[f(x,y,z),typeof amt==='function'?amt(x,y,z):amt];
+function scZebraBody(){const W=Z_W,S=ZP((x,y,z)=>{const w=scSm(-0.45,-0.8,z),b=z*15+1.6*Math.sin(y*3.4)+0.5*Math.sin(z*3),r=-9+20*(y-1.2)+5*Math.abs(x);return b+(r-b)*w;},(x,y,z)=>scSm(0.84,0.96,y));
+  const N=ZP((x,y,z)=>(y*0.76+z*0.65)*17),MN=ZP((x,y,z)=>(y*0.76+z*0.65)*22+0.6);
+  const p=(o)=>({pat:o});return [E([0,1.2,0],[0.33,0.37,0.8],W,0.1,p(S)),E([0,1.25,0.5],[0.31,0.37,0.37],W,0.2,p(S)),E([0,1.25,-0.55],[0.33,0.38,0.38],W,0.2,p(S)),
+    E([0.17,1.07,0.52],[0.12,0.27,0.17],W,0.12,p(S)),E([-0.17,1.07,0.52],[0.12,0.27,0.17],W,0.12,p(S)),E([0.17,1.1,-0.56],[0.14,0.3,0.22],W,0.12,p(S)),E([-0.17,1.1,-0.56],[0.14,0.3,0.22],W,0.12,p(S)),
+    Cn([0,1.35,0.55],[0,1.85,0.98],0.24,0.15,W,0.2,p(N)),Cn([0,1.54,0.48],[0,2.02,0.93],0.065,0.055,W,0.03,{fine:1,pat:MN}),
+    Cn([0,1.3,-0.74],[0,0.82,-1.0],0.035,0.025,Z_W,0.05,{fine:1}),E([0,0.74,-1.03],[0.06,0.12,0.06],Z_B,0.04,{fine:1,paint:1})];}
+function scZebraHead(){const S=Z_W,Q={pat:ZP((x,y,z)=>z*26+Math.abs(x)*6,(x,y,z)=>scSm(0.36,0.3,z))};
+  const P=[E([0,0.01,0.06],[0.13,0.15,0.2],S,0.1,Q),Cn([0,0,0.12],[0,-0.03,0.4],0.12,0.095,S,0.12,Q),E([0,-0.04,0.45],[0.095,0.09,0.095],SCx('#3a3a3e'),0.08,{paint:1}),Cn([0,0.13,-0.06],[0,0.2,0.14],0.04,0.035,Z_B,0.04)];
+  for(const s of [-1,1]){P.push(E([s*0.08,0.19,-0.03],[0.045,0.13,0.035],(x,y,z)=>y>0.24?Z_B:Z_W,0.04,{rot:[0,0,-s*0.2]}));scEye(P,s*0.112,0.05,0.12,0.03);}
+  return P;}
+function scZebraLeg(L){const P=scLegP(L,0.11,0.06,Z_W,Z_B,{kz:0.02});for(const q of P)if(q.col===Z_W)q.pat=ZP((x,y,z)=>y*28+1);return P;}
+// ---------- 곰 ----------
+const BR=SCx('#7a5236'),BR_L=SCx('#b88f66'),BR_D=SCx('#46301f');
+function scBearBody(){const B=(x,y,z)=>{const n=0.94+0.06*Math.sin(x*9+y*7)*Math.sin(z*8);return [BR[0]*n,BR[1]*n,BR[2]*n];};
+  return [E([0,1.05,-0.05],[0.5,0.54,0.82],B,0.1),E([0,1.3,0.4],[0.44,0.45,0.45],B,0.3),E([0,1.1,-0.58],[0.47,0.5,0.45],B,0.3),
+    E([0.3,0.9,0.5],[0.22,0.35,0.25],B,0.2),E([-0.3,0.9,0.5],[0.22,0.35,0.25],B,0.2),E([0.3,0.9,-0.6],[0.25,0.38,0.3],B,0.2),E([-0.3,0.9,-0.6],[0.25,0.38,0.3],B,0.2),E([0,1.1,-0.93],[0.1,0.1,0.1],B,0.06)];}
+function scBearHead(){const P=[E([0,0,0],[0.34,0.32,0.33],BR,0.1),E([0,-0.08,0.29],[0.18,0.15,0.2],BR_L,0.12,{paint:1}),E([0,-0.01,0.47],[0.08,0.06,0.05],BR_D,0.03,{paint:1})];
+  for(const s of [-1,1]){P.push(E([s*0.24,0.27,-0.03],[0.12,0.12,0.07],BR,0.06),E([s*0.245,0.27,0.015],[0.07,0.07,0.04],BR_L,0.02,{paint:1}));scEye(P,s*0.14,0.08,0.27,0.04);}
+  return P;}
+function scBearLeg(L){const B=(x,y,z)=>scLerp(BR,BR_D,scSm(-L+0.1,-L+0.04,y));return [Cn([0,0.05,0],[0,-L+0.1,0.02],0.22,0.18,B,0.08),E([0,-L+0.08,0.06],[0.2,0.085,0.24],B,0.08)];}
+function scHorse(){const B=[1,1,1],M=[0,0,0],S=[0,0,0],Gd=SCx('#c9a227'),b={grp:0},m={grp:1},s={grp:2},g={grp:3};
+  const P=[E([0,1.22,0],[0.27,0.31,0.62],B,0.1,b),E([0,1.3,0.38],[0.25,0.3,0.3],B,0.2,b),E([0,1.26,-0.4],[0.27,0.3,0.3],B,0.2,b),
+    Cn([0,1.36,0.4],[0,1.82,0.76],0.2,0.14,B,0.18,b),E([0,1.92,0.84],[0.12,0.14,0.16],B,0.1,b),Cn([0,1.9,0.9],[0,1.76,1.12],0.1,0.085,B,0.1,b),E([0,1.74,1.15],[0.085,0.075,0.08],SCx('#f3cdbf'),0.04,{paint:1}),
+    Cn([0.06,2.02,0.8],[0.075,2.16,0.76],0.04,0.016,B,0.04,b),Cn([-0.06,2.02,0.8],[-0.075,2.16,0.76],0.04,0.016,B,0.04,b)];
+  for(let k=0;k<7;k++){const t=k/6,r=0.2-0.06*t;P.push(E([0,1.36+0.46*t+0.79*r*0.92,0.4+0.36*t-0.62*r*0.92],[0.065,0.1,0.12],M,0.04,{...m,paint:1,rot:[0.7,0,0]}));}P.push(E([0,2.05,0.92],[0.06,0.07,0.09],M,0.04,{...m,paint:1}));
+  P.push(Cn([0,1.3,-0.6],[0,1.04,-0.86],0.075,0.06,M,0.06,{...m,fine:1}),Cn([0,1.04,-0.86],[0,0.8,-0.82],0.06,0.035,M,0.05,{...m,fine:1}));
+  P.push(E([0,1.5,-0.02],[0.31,0.06,0.36],Gd,0.02,{...g,paint:1}),E([0,1.545,-0.02],[0.27,0.06,0.31],S,0.02,{...s,paint:1}));
+  const L=(a,k,f)=>{P.push(Cn(a,k,0.085,0.065,B,0.06,b),Cn(k,f,0.062,0.052,B,0.05,b),E([f[0],f[1]-0.02,f[2]],[0.065,0.06,0.07],Gd,0.03,{...g,paint:1}));};
+  L([-0.13,1.12,0.42],[-0.13,0.86,0.72],[-0.13,0.62,0.6]);L([0.13,1.12,0.42],[0.13,0.74,0.56],[0.13,0.42,0.52]);
+  L([-0.13,1.12,-0.45],[-0.13,0.74,-0.62],[-0.13,0.4,-0.78]);L([0.13,1.12,-0.45],[0.13,0.76,-0.5],[0.13,0.44,-0.62]);
+  scEye(P,0.095,1.95,0.94,0.03);scEye(P,-0.095,1.95,0.94,0.03);return P;}
+// 조립: 기존 다리·머리 움직임 그대로 쓰도록 같은 자리에 붙임
+const SCM_Z=scPatMat('#26262a',0.08),SCM_G=scVorMat('#b8692b','#9c5422');
+function scPart(P,geo,x,y,z,anim,m=SCM){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;if(anim)o.userData.anim=1;P.add(o);return o;}
+function scPending(){return SCQ.length+(scCur?1:0);}
+return {scLater,scPump,scPart,scMesh,SCM,SCM_Z,SCM_G,scHorse,scRecolor,SCx,SCQ,SCG,scPending,scGiraffeBody,scGiraffeHead,scGiraffeLeg,scElephantBody,scElephantHead,scElephantLeg,scLionBody,scLionHead,scLionLeg,scZebraBody,scZebraHead,scZebraLeg,scBearBody,scBearHead,scBearLeg};})();
 /* ---------- 매장 배치(1호점) ---------- */
 const BALLC=['#ff5f6d','#ffd23f','#3fa7ff','#5fd38d','#ff8fd0','#ffffff'];let SPIR=null;
 const SUPER={bulbs:[],lights:[],flag:null,bulbM:['#ff5f6d','#ffd23f','#5fd38d','#3fa7ff'].map(c=>new THREE.MeshBasicMaterial({color:c}))};
@@ -2643,14 +2831,8 @@ const M_GIR=pkTexMat('gir',TX_GIRAFFE),M_ZEB=pkTexMat('zeb',TX_ZEBRA),M_ZEBH=pkT
  mesh(new THREE.SphereGeometry(0.42,14,10),'#ffd23f',0,7.55,0,P);cyl(0.05,0.05,0.9,'#ffd23f',0,8.1,0,P,6);boxM(0.05,0.4,0.6,'#ff5f6d',0,8.35,0.3,P);
  const bulb=mat('#fff3b0',{emissive:'#fff3b0',emissiveIntensity:0.8});for(let k=0;k<20;k++){const a=k/20*Math.PI*2;mesh(geo('pkbulb',()=>new THREE.SphereGeometry(0.13,8,6)),bulb,Math.cos(a)*5.95,4.95,Math.sin(a)*5.95,P);}
  C.seats=[];C.horses=[];const HC=['#ffffff','#fff3df','#ffe3ef','#e8f3ff','#f6eaff','#eafff4'],SC=['#ff5f6d','#5ec4f0','#ffd23f','#b9a3ff'],MC=['#ffd23f','#c98f63','#8b5a3c','#ff8fb1'];
- const horse=(H,c,k)=>{const sm=mat(c);
-   pkEll(H,0.3,0.33,0.68,sm,0,1.22,0);pkTaper(H,[0,1.3,0.42],[0,1.84,0.8],0.21,0.14,sm,8);pkEll(H,0.26,0.3,0.3,sm,0,1.36,0.42);const hd=pkEll(H,0.13,0.14,0.3,sm,0,1.9,0.93);hd.rotation.x=0.55;
-   pkEll(H,0.1,0.1,0.13,'#f3d7c6',0,1.8,1.12);for(const sx of [-0.07,0.07]){const e=mesh(new THREE.ConeGeometry(0.04,0.14,6),sm,sx,2.07,0.84,H);pkEll(H,0.025,0.025,0.02,'#2b2a33',sx*1.4,1.95,1.0);}
-   for(let q=0;q<4;q++){const m2=pkEll(H,0.05,0.09,0.1,MC[k%4],0,1.75-q*0.12+0.12,0.78-q*0.12-0.05);}
-   const tl=pkTaper(H,[0,1.3,-0.55],[0,0.85,-0.85],0.09,0.04,MC[k%4],6);
-   pkEll(H,0.3,0.07,0.32,SC[k%4],0,1.49,-0.02);pkEll(H,0.31,0.03,0.18,'#ffd23f',0,1.43,-0.02);
-   for(const [sx,sz,rx] of [[-0.13,0.42,-0.9],[0.13,0.42,-0.45],[-0.13,-0.45,0.75],[0.13,-0.45,0.35]]){const lg=mesh(new THREE.CylinderGeometry(0.08,0.06,0.62,6),sm,sx,0.95,sz,H);lg.rotation.x=rx;pkEll(H,0.065,0.05,0.075,'#c9a227',sx,0.95-0.31*Math.cos(rx),sz-0.31*Math.sin(rx));}
-   for(const sx of [-0.27,0.27])cyl(0.025,0.025,0.32,'#c9a227',sx,1.2,0.05,H,5);};
+ const HP0=[[1,1,1],[0,0,0],[0,0,0],SCx('#c9a227')];
+ const horse=(H,c,k)=>scLater('horse',scHorse,0.045,geo=>{const key='horse'+c+k%4;const gg=SCG[key]||(SCG[key]=scRecolor(geo,HP0,[SCx(c),SCx(MC[k%4]),SCx(SC[k%4]),HP0[3]]));scPart(H,gg,0,0,0,0,SCM);});
  const ring=(r,n,off)=>{for(let k=0;k<n;k++){const a=k/n*Math.PI*2+off;const x=Math.cos(a)*r,z=Math.sin(a)*r;cyl(0.05,0.05,4.3,'#ffd23f',x,2.35,z,P,8);
    const H=new THREE.Group();H.position.set(x,0,z);H.rotation.y=-a;P.add(H);horse(H,HC[k%HC.length],k);C.horses.push({H,ph:k*1.3+r});C.seats.push(pkSeat(H,0,1.52,-0.05,0));}};
  ring(3.9,10,0);ring(2.45,6,Math.PI/6);
@@ -2851,42 +3033,22 @@ const M_GIR=pkTexMat('gir',TX_GIRAFFE),M_ZEB=pkTexMat('zeb',TX_ZEBRA),M_ZEBH=pkT
  boxM(2.2,0.1,6.6,'#e9dcc4',13.3,0.05,9.4,G);const sroof=boxM(2.6,0.18,7.0,'#5fd38d',13.4,3.2,9.4,G);for(const z of [6.4,9.4,12.4])cyl(0.1,0.1,3.0,'#ffffff',14.3,1.6,z,G,8);
  // 동물 만들기(화면 크기, +z 앞)
  C.an=[];const AN=(make,x,z,r,sp,ph,o={})=>{const g=pkMov(new THREE.Group());G.add(g);const A={g,cx:x,cz:z,r,sp,ph,legs:[],head:null,y0:0,lie:!!o.lie,...o};make(g,A);C.an.push(A);};
- const giraffe=(g,A)=>{const M=mat('#DFB16B',{flatShading:true});
-   for(const [sx,y,sz,l] of [[-0.3,2.15,0.72,2.15],[0.3,2.15,0.72,2.15],[-0.3,2.0,-0.78,2.0],[0.3,2.0,-0.78,2.0]]){const lg=pkLeg(g,sx,y,sz,l,0.13,0.08,M);A.legs.push(lg);}
-   const bd=pkEll(g,0.55,0.6,1.15,M_GIR,0,2.4,-0.05);bd.rotation.x=-0.12;pkEll(g,0.5,0.58,0.6,M_GIR,0,2.52,0.7);
-   pkEll(g,0.46,0.62,0.55,M_GIR,0,2.9,0.95);pkTaper(g,[0,2.95,1.0],[0,3.8,1.27],0.4,0.27,M_GIR,10);pkTaper(g,[0,3.75,1.25],[0,4.62,1.56],0.28,0.17,M_GIR,10);boxM(0.06,1.8,0.12,'#956238',0,3.7,1.12,g).rotation.x=0.33;
-   const h=new THREE.Group();h.position.set(0,4.72,1.62);g.add(h);A.head=h;pkEll(h,0.22,0.22,0.36,M_GIR,0,0,0.12);pkEll(h,0.16,0.15,0.2,'#E8C797',0,-0.06,0.45);
-   for(const sx of [-0.09,0.09]){cyl(0.035,0.04,0.26,'#64452C',sx,0.27,-0.04,h,6);pkEll(h,0.06,0.06,0.06,'#64452C',sx,0.42,-0.04);pkEll(h,0.06,0.11,0.035,M,sx*2.1,0.12,-0.08).rotation.z=sx>0?-0.9:0.9;pkEll(h,0.035,0.04,0.03,'#2b2a33',sx*1.75,0.07,0.3);}
-   pkTaper(g,[0,2.55,-1.15],[0,1.65,-1.4],0.05,0.03,M,6);pkEll(g,0.07,0.16,0.07,'#64452C',0,1.55,-1.42);};
- const elephant=(g,A)=>{const M=mat('#85898D',{flatShading:true});
-   for(const [sx,sz] of [[-0.62,1.0],[0.62,1.0],[-0.62,-1.05],[0.62,-1.05]]){const lg=pkLeg(g,sx,1.75,sz,1.75,0.36,0.4,M,10);A.legs.push(lg);}
-   pkEll(g,1.0,1.08,1.8,M,0,2.35,0,14);pkEll(g,0.9,0.9,0.7,M,0,2.75,0.9);for(const [sx,sz] of [[-0.6,1.0],[0.6,1.0],[-0.6,-1.05],[0.6,-1.05]])pkEll(g,0.4,0.55,0.46,M,sx,2.0,sz*0.95);
-   const h=new THREE.Group();h.position.set(0,2.85,1.75);g.add(h);A.head=h;pkEll(h,0.66,0.66,0.62,M,0,0,0.1,14);
-   for(const sx of [-1,1]){const ear=pkEll(h,0.07,1.0,0.82,'#94989c',sx*0.7,-0.12,-0.12,12);ear.rotation.y=sx*0.42;ear.rotation.x=-0.12;const ei=pkEll(h,0.05,0.78,0.6,'#A1A3A5',sx*0.74,-0.12,-0.02,10);ei.rotation.copy(ear.rotation);}
-   const tp=[[0,-0.05,0.55],[0,-0.55,0.78],[0,-1.05,0.88],[0,-1.45,0.92],[0,-1.72,1.08],[0,-1.82,1.28]];for(let k=0;k<tp.length-1;k++)pkTaper(h,tp[k],tp[k+1],0.26-k*0.035,0.24-k*0.035,M,10);
-   for(const sx of [-1,1]){pkTaper(h,[sx*0.28,-0.38,0.5],[sx*0.36,-0.75,0.95],0.09,0.03,'#F2E7CC',8);pkEll(h,0.06,0.06,0.04,'#2b2a33',sx*0.45,0.18,0.55);}
-   pkTaper(g,[0,2.6,-1.75],[0,1.5,-2.0],0.07,0.04,M,6);pkEll(g,0.08,0.14,0.08,'#666B70',0,1.4,-2.02);};
- const lion=(g,A)=>{const M=mat('#D6A34E',{flatShading:true});
-   for(const [sx,sz] of [[-0.24,0.6],[0.24,0.6],[-0.24,-0.62],[0.24,-0.62]]){const lg=pkLeg(g,sx,0.82,sz,0.82,0.13,0.11,M);A.legs.push(lg);}
-   pkEll(g,0.38,0.42,0.88,M,0,0.98,-0.05);pkEll(g,0.42,0.46,0.45,M,0,1.05,0.5);pkEll(g,0.32,0.18,0.7,'#F0D5A0',0,0.72,0);
-   const h=new THREE.Group();h.position.set(0,1.38,0.9);g.add(h);A.head=h;
-   if(A.male){pkEll(h,0.6,0.62,0.45,'#88512F',0,0.0,-0.12,10);const MR=[0.27,0.2,0.24,0.18,0.26,0.21,0.17,0.25,0.2,0.23,0.19,0.24];for(let k=0;k<12;k++){const a=k/12*Math.PI*2+0.13*Math.sin(k*3.1);const rr=0.46+0.07*Math.sin(k*2.3);pkEll(h,MR[k],MR[k]*1.15,0.2,k%3?'#88512F':'#9a5f35',Math.cos(a)*rr,Math.sin(a)*rr*1.08-0.02,-0.14-(k%2)*0.05,8).rotation.z=a;}
-     pkEll(h,0.22,0.3,0.18,'#7a4628',0,-0.42,0.02,8);}
-   pkEll(h,0.3,0.31,0.3,M,0,0,0.14);pkEll(h,0.17,0.15,0.2,M,0,-0.06,0.38);for(const sx of [-0.075,0.075])pkEll(h,0.11,0.09,0.12,'#F0D5A0',sx,-0.13,0.5);const ns=mesh(new THREE.ConeGeometry(0.075,0.09,3),'#382D25',0,-0.02,0.57,h);ns.rotation.x=Math.PI/2;ns.rotation.y=Math.PI;
-   for(const sx of [-0.2,0.2]){pkEll(h,0.09,0.09,0.05,M,sx,0.26,0.05);pkEll(h,0.04,0.04,0.03,'#2b2a33',sx*0.62,0.08,0.43);}
-   pkTaper(g,[0,1.05,-0.92],[0,0.45,-1.55],0.05,0.035,M,6);pkEll(g,0.09,0.13,0.09,'#382D25',0,0.38,-1.58);};
- const zebra=(g,A)=>{for(const [sx,sz] of [[-0.18,0.55],[0.18,0.55],[-0.18,-0.58],[0.18,-0.58]]){const lg=pkLeg(g,sx,1.0,sz,1.0,0.12,0.085,M_ZEBH);A.legs.push(lg);pkEll(g,0.07,0.06,0.08,'#363436',sx,0.04,sz);}
-   pkEll(g,0.36,0.42,0.86,M_ZEB,0,1.2,0);pkTaper(g,[0,1.38,0.62],[0,1.82,0.98],0.22,0.15,M_ZEB,10);boxM(0.06,0.14,0.6,'#29292C',0,1.75,0.75,g).rotation.x=-0.85;
-   const h=new THREE.Group();h.position.set(0,1.92,1.05);h.rotation.x=0.9;g.add(h);A.head=h;pkEll(h,0.14,0.15,0.34,M_ZEB,0,0,0.18);pkEll(h,0.12,0.13,0.14,'#57575A',0,-0.02,0.48);
-   for(const sx of [-0.08,0.08]){pkEll(h,0.04,0.12,0.03,'#F4F1E9',sx,0.15,-0.02);pkEll(h,0.03,0.03,0.02,'#2b2a33',sx*1.6,0.05,0.2);}
-   pkTaper(g,[0,1.3,-0.85],[0,0.8,-1.05],0.04,0.03,'#F4F1E9',6);pkEll(g,0.06,0.12,0.06,'#29292C',0,0.72,-1.07);};
- const bear=(g,A)=>{const M=mat('#795337',{flatShading:true});
-   for(const [sx,sz] of [[-0.3,0.55],[0.3,0.55],[-0.3,-0.6],[0.3,-0.6]]){const lg=pkLeg(g,sx,0.78,sz,0.78,0.22,0.2,M,10);A.legs.push(lg);pkEll(g,0.22,0.1,0.26,'#483426',sx,0.06,sz+0.06);}
-   pkEll(g,0.52,0.56,0.88,M,0,1.05,-0.05);pkEll(g,0.46,0.55,0.5,M,0,1.22,0.45);
-   const h=new THREE.Group();h.position.set(0,1.2,0.98);g.add(h);A.head=h;pkEll(h,0.35,0.33,0.35,'#91694A',0,0,0);pkEll(h,0.19,0.16,0.21,'#B58D65',0,-0.07,0.3);pkEll(h,0.08,0.06,0.05,'#483426',0,-0.01,0.5);
-   for(const sx of [-0.23,0.23]){pkEll(h,0.12,0.12,0.06,'#91694A',sx,0.28,-0.02);pkEll(h,0.035,0.035,0.03,'#2b2a33',sx*0.6,0.08,0.3);}pkEll(g,0.1,0.1,0.1,M,0,1.05,-0.95);};
+ // 조각 동물: 몸통·머리·다리를 덩어리째 매끈하게(만드는 일은 프레임마다 조금씩, 다 되면 붙음)
+ const SCR={gir:[0.09,0.045,0.06],ele:[0.12,0.065,0.11],lion:[0.075,0.055,0.055],lioness:[0.075,0.045,0.055],zeb:[0.068,0.042,0.05],bear:[0.09,0.055,0.075]};
+ const scAn=(g,A,sp,body,head,hp,legs,hrx=0,M=SCM)=>{const R=SCR[sp];scLater(sp+'B',body,R[0],geo=>scPart(g,geo,0,0,0,0,M));
+   const h=new THREE.Group();h.position.set(...hp);h.rotation.x=hrx;g.add(h);A.head=h;scLater(sp+'H',head,R[1],geo=>scPart(h,geo,0,0,0,0,M));
+   for(const [x,y,z,L,fn] of legs){const pv=new THREE.Group();pv.position.set(x,y,z);pv.userData.anim=1;g.add(pv);A.legs.push(pv);scLater(sp+'L'+L,()=>fn(L),R[2],geo=>scPart(pv,geo,0,0,0,0,M));}};
+ const L4=(f,y,zf,zb,xs,yb=y,fb=f)=>[[-xs,y,zf,y,f],[xs,y,zf,y,f],[-xs,yb,zb,yb,fb],[xs,yb,zb,yb,fb]];
+ const giraffe=(g,A)=>scAn(g,A,'gir',scGiraffeBody,scGiraffeHead,[0,4.72,1.62],L4(scGiraffeLeg,2.15,0.72,-0.78,0.3,2.0),0,SCM_G);
+ const elephant=(g,A)=>scAn(g,A,'ele',scElephantBody,scElephantHead,[0,2.85,1.75],L4(scElephantLeg,1.75,1.0,-1.05,0.62));
+ const lion=(g,A)=>scAn(g,A,A.male?'lion':'lioness',scLionBody,()=>scLionHead(!!A.male),[0,1.38,0.9],L4(scLionLeg,0.82,0.6,-0.62,0.24));
+ const zebra=(g,A)=>scAn(g,A,'zeb',scZebraBody,scZebraHead,[0,1.92,1.05],L4(scZebraLeg,1.0,0.55,-0.58,0.18),0.9,SCM_Z);
+ const bear=(g,A)=>scAn(g,A,'bear',scBearBody,scBearHead,[0,1.2,0.98],L4(scBearLeg,0.78,0.55,-0.6,0.3));
+ // 셰이더 미리 만들기용 아주 작은 조각(진짜 모양이 붙으면 치움)
+ {const pw=[];for(const M of [SCM,SCM_Z,SCM_G]){const g0=new THREE.BufferGeometry();g0.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,0.001,0,0,0,0.001,0],3));g0.setAttribute('normal',new THREE.Float32BufferAttribute([0,1,0,0,1,0,0,1,0],3));g0.setAttribute('color',new THREE.Float32BufferAttribute([1,1,1,1,1,1,1,1,1],3));if(M!==SCM)g0.setAttribute('pat',new THREE.Float32BufferAttribute([0,0,0,0,0,0],2));g0.setIndex([0,1,2]);const o=new THREE.Mesh(g0,M);o.position.set(0,-0.5,0);o.castShadow=true;G.add(o);pw.push(o);}
+  scLater('__pwdone',()=>[{t:'e',c:[0,0,0],r:[0.1,0.1,0.1],col:[1,1,1]}],0.05,()=>{for(const o of pw){o.parent&&o.parent.remove(o);o.geometry.dispose();}});}
  AN(giraffe,7.5,-4,2.2,0.18,0);AN(giraffe,5.2,2.2,1.6,0.14,2);AN(elephant,-6.0,-2.5,2.0,0.1,1);AN(elephant,-3.0,5.0,1.2,0.12,3);
- AN(lion,0.6,-0.4,0,0,0.4,{male:1,perch:1.3});AN(lion,2.4,1.3,0.7,0.2,1,{});AN(lion,-1.0,1.6,0,0,2.2,{lie:1});AN(zebra,-6,-8.5,1.8,0.3,0);AN(zebra,-4.2,-7.4,1.6,0.32,1.5);AN(zebra,-7.6,-6.6,1.4,0.28,3);AN(bear,6.2,7.4,1.3,0.18,0);
+ AN(lion,0.6,-0.4,0,0,0.4,{male:1,perch:1.3});AN(lion,2.4,1.3,0.7,0.2,1,{});AN(lion,-2.3,-1.9,0,0,2.4,{lie:1});AN(zebra,-6,-8.5,1.8,0.3,0);AN(zebra,-4.2,-7.4,1.6,0.32,1.5);AN(zebra,-7.6,-6.6,1.4,0.28,3);AN(bear,6.2,7.4,1.3,0.18,0);
  C.upd=C.an.map(a=>a.g);
  // 사파리 버스: 카키 차체 + 얼룩말 무늬 띠, 큰 바퀴, 창틀·지붕
  const bus=pkMov(new THREE.Group());G.add(bus);C.upd.push(bus);const KH=mat('#c9b37a');
@@ -2914,7 +3076,7 @@ const M_GIR=pkTexMat('gir',TX_GIRAFFE),M_ZEB=pkTexMat('zeb',TX_ZEBRA),M_ZEBH=pkT
 
 
 // 테마파크 놀이기구: 다른 가족 아이들이 고르는 비율
-const PK_RW=a=>({pkViking:a>=3?0.1:0,pkWheel:0.06,pkCarousel:a>=1?0.1:0,pkDisco:a>=4?0.08:0,pkCups:a>=2?0.08:0,pkBumper:a>=3?0.08:0,pkCoaster:a>=3?0.08:0,pkFlume:a>=2?0.08:0,pkSafari:0.08});
+const PK_RW=a=>({pkViking:a>=3?0.1:0,pkWheel:0.06,pkCarousel:a>=1?0.1:0,pkDisco:a>=3?0.08:0,pkCups:a>=2?0.08:0,pkBumper:a>=3?0.08:0,pkCoaster:a>=3?0.08:0,pkFlume:a>=2?0.08:0,pkSafari:0.08});
 function pkZone(p){for(const [x,z,w,d,n] of PKZ)if(Math.abs(p.x-x)<w&&Math.abs(p.z-z)<d)return n;return '키즈카페인 랜드';}
 // 어른: '가족 다 같이 ○○ 타기' — 근처 가족(손잡은 아이·안은 아이 포함)을 한 번에 태움
 function parkActions(list,m){if(!game.started||m.pos.y>0.3||m.kid)return;
@@ -4196,6 +4358,8 @@ function frame(now){if(paceSkip(now)){requestAnimationFrame(frame);return;}const
   hudT-=dt;if(hudT<=0){hudT=0.2;updateHUD();refreshActs();clockTick();}
   if(game.chal&&!game.chal.done){const c=game.chal;$('#chal').textContent=`정글짐 챌린지 ${(game.t-c.t0).toFixed(1)}초`+(c.top?' · 꼭대기 통과':'')+(c.racer?` · ${c.racer.name} ${c.kidT!=null?c.kidT.toFixed(1)+'초 도착':'달리는 중'}`:'');}
   toastTick(dt);phoneTick(dt);paceEnd(fms,performance.now()-_ws);
+  // 동물·목마 조각 만들기: 이번 프레임에 남은 여유 시간만큼만(끊김 방지)
+  if(scPending()){const w=performance.now()-_ws,cap=introOn()?12:(PKV.hide?4:8);scPump(Math.max(introOn()?12:(PKV.hide?1.5:4),Math.min(cap,PACE.k*PACE.vs*0.8-w)));}
   if(FP){fpM(10);const M=FP.m,tot=M[10]-M[0];FP.n++;if(tot>18||fms>40){const r=(a,b)=>+(M[b]-M[a]).toFixed(1);FP.worst.push({t:+(now/1000).toFixed(2),gap:Math.round(fms),tot:+tot.toFixed(1),step:r(0,1),net:r(1,2),sync:r(2,3),remote:r(3,4),anim:r(4,5),warp:r(6,7),render:r(7,8),cam:r(5,6),labels:r(8,9),rest:r(9,10)});if(FP.worst.length>60)FP.worst.shift();}}
   requestAnimationFrame(frame);}
 
@@ -4508,7 +4672,7 @@ function netBoot(){NET.id=newId();crowdBuild();KTPL=RD.cars.map(c=>{const g=c.g.
   setTimeout(()=>{if(NET.mode==='sb'&&window.claude&&typeof window.claude.use==='function'){NET.mode='claude';NET.delay=600;}netConnect();},700);}
 
 parkCart();parkStroller();buildGrid();buildOthers();buildMyFamily(START);netBoot();
-if(location.hash.startsWith('#debug'))window.__kc={say,sitAt,reserveRide,startRide,releaseRide,goTo,chooseAct,GB,gbFind,PW,KU:{on:true},kuTick,CB,cbScan,cbDrop,FP,PR,SB,sbBuild,sbLive,sbCheck,PACE,PKR,PKL,pkTick,parkActions,pkFamRide,pkZone,warpApply,warpUndoAll,NET,CROWD,crowdSync,lodTick,showFam,hideFam,onNetInfo,onNetFar,realFams,netTick,remoteSync,netConnect,netLeave,talkSay,openTalk,closeTalk,openNet,renderNet,npcBalance,fams,NPCDEFS,zoneOf,goToFam,encMine,myInfo,TRr:TR,THREE,scene,renderer,camera,obs,navGrid:()=>grid,cellOf,buildGrid,WARP,seats:typeof seats!=='undefined'?seats:null,game,all,me,staffs,release,shoesOff,openCheckin,quickCheckin,sanitizeAndGo,enterInside,goHome,step,seats,cam,RIDES,route,candidates:()=>candidates(game.ctrl),doAction,setControl,kidsOf,openFam,setTab,endGame,ck,renderCk,startChal,fireCannon,stackBlocks,blowBubbles,ACT,D1,D2,D3,TUBE_IN,GYM_START,CANNONS,bowl,familyPhoto,THROW,PHOTO,CLANES,BOUNCE,startCare,gatherKids,SHOP,TOY,DESKS,COOK_ST,SK,FIRE,giveBalloon,TR,SHOW,SHOWSEATS,TSTAIR,trainAt,MENU,placeOrder,renderMenu,openMenu,PICKUP,CLAWS,MOLEM,MOLE,startClaw,clawDrop,TABLES,HOOPSEAT:()=>HOOPSEAT,startHoop,hoopShoot,BR,startBrick,endBrick,brickTick,RD,roadAt,stopDrive,pcSeats,openPC,PCGAMES,WASH,WSLOT,washBurst,careActions,NURSE_IN,TOILET_IN,CH_IN,SH_IN,TOWEL,BOOTHS,startNeed,BB,SUPER,SPIR:()=>SPIR,giveCoffee,startPour,COFFEE_SPOT,route:route,burstBalls,splash,WPS,WPX,rivAt,TORN:()=>TORN,camBtn,NJ,roomOf,RAFTC:()=>RAFTC,inWP,inDeep,setSwim,playTogether,ROLEPLAY,pullFamilyIn,gearOn};
+if(location.hash.startsWith('#debug'))window.__kc={scPump,SCQ,SCG,say,sitAt,reserveRide,startRide,releaseRide,goTo,chooseAct,GB,gbFind,PW,KU:{on:true},kuTick,CB,cbScan,cbDrop,FP,PR,SB,sbBuild,sbLive,sbCheck,PACE,PKR,PKL,pkTick,parkActions,pkFamRide,pkZone,warpApply,warpUndoAll,NET,CROWD,crowdSync,lodTick,showFam,hideFam,onNetInfo,onNetFar,realFams,netTick,remoteSync,netConnect,netLeave,talkSay,openTalk,closeTalk,openNet,renderNet,npcBalance,fams,NPCDEFS,zoneOf,goToFam,encMine,myInfo,TRr:TR,THREE,scene,renderer,camera,obs,navGrid:()=>grid,cellOf,buildGrid,WARP,seats:typeof seats!=='undefined'?seats:null,game,all,me,staffs,release,shoesOff,openCheckin,quickCheckin,sanitizeAndGo,enterInside,goHome,step,seats,cam,RIDES,route,candidates:()=>candidates(game.ctrl),doAction,setControl,kidsOf,openFam,setTab,endGame,ck,renderCk,startChal,fireCannon,stackBlocks,blowBubbles,ACT,D1,D2,D3,TUBE_IN,GYM_START,CANNONS,bowl,familyPhoto,THROW,PHOTO,CLANES,BOUNCE,startCare,gatherKids,SHOP,TOY,DESKS,COOK_ST,SK,FIRE,giveBalloon,TR,SHOW,SHOWSEATS,TSTAIR,trainAt,MENU,placeOrder,renderMenu,openMenu,PICKUP,CLAWS,MOLEM,MOLE,startClaw,clawDrop,TABLES,HOOPSEAT:()=>HOOPSEAT,startHoop,hoopShoot,BR,startBrick,endBrick,brickTick,RD,roadAt,stopDrive,pcSeats,openPC,PCGAMES,WASH,WSLOT,washBurst,careActions,NURSE_IN,TOILET_IN,CH_IN,SH_IN,TOWEL,BOOTHS,startNeed,BB,SUPER,SPIR:()=>SPIR,giveCoffee,startPour,COFFEE_SPOT,route:route,burstBalls,splash,WPS,WPX,rivAt,TORN:()=>TORN,camBtn,NJ,roomOf,RAFTC:()=>RAFTC,inWP,inDeep,setSwim,playTogether,ROLEPLAY,pullFamilyIn,gearOn};
 requestAnimationFrame(frame);
 }
 </script>
