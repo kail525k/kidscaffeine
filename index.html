@@ -3590,7 +3590,7 @@ const FP=location.hash.startsWith('#debug')?{m:new Float64Array(12),worst:[],n:0
    → 그럴 땐 2칸(또는 화면이 빠르면 3·4칸)마다 한 번씩, 늘 같은 간격으로 그림. 여유가 생기면 다시 올려 봄. ?fps=full 은 끄기, ?fps=30 은 고정 */
 const PACE={k:1,vs:16.7,cmin:99,cn:0,prev:0,n:0,miss:0,wk:[],probe:false,noProbe:0,back:10,mode:(new URLSearchParams(location.search).get('fps')||'auto')};
 function paceSkip(now){const P=PACE;if(P.prev){const d=now-P.prev;if(d>3&&d<P.cmin)P.cmin=d;}P.prev=now;
-  if(++P.cn>=90){if(P.cmin<40)P.vs=clamp(P.cmin,4,34);P.cmin=99;P.cn=0;if(P.mode==='30')P.k=Math.max(1,Math.round(33.3/P.vs));}
+  if(++P.cn>=90){if(P.cmin<40){P.vs=clamp(P.cmin,4,34);P.k=Math.max(1,Math.min(P.k,Math.floor(34.5/P.vs)));}P.cmin=99;P.cn=0;if(P.mode==='30')P.k=Math.max(1,Math.round(33.3/P.vs));}
   return P.k>1&&now-last<(P.k-0.5)*P.vs;}
 function paceEnd(fms,work){const P=PACE;if(P.mode!=='auto'||fms>250)return;P.n++;if(fms>(P.k+0.5)*P.vs)P.miss++;P.wk.push(work);if(P.n<60)return;
   const rate=P.miss/P.n,w=P.wk.sort((a,b)=>a-b)[Math.floor(P.wk.length*0.9)],now=performance.now();P.n=P.miss=0;P.wk.length=0;
