@@ -2644,10 +2644,10 @@ function pkTick(dt){if(!PKL.length)return;const t=game.t;
     if(C.mode==='carrier'){C.tick(C,dt,t);for(const c of C.cars){if(!c.at)continue;
         const walking=us.some(u=>u&&u.state==='ride'&&u.st.car===c&&u.st.pk==='walk'),unload=us.some(u=>u&&u.state==='ride'&&u.st.car===c&&u.st.pk==='off'),occ=c.occ.some(Boolean);
         const queued=us.some(u=>u&&u.state==='ride'&&u.st.pk==='queue');
-        if(c.hold){c.dwell+=dt;if(walking||unload)continue;if((occ&&c.dwell>=(queued?C.board+2:C.board))||(!occ&&c.dwell>=(queued||pkNear(C)&&!C.free?C.board+6:C.emptyDwell??C.board))||c.dwell>C.board+14)c.depart=true;}}}
+        if(c.hold){c.dwell+=dt;if(walking||unload)continue;if(c.dwell<C.board+12&&c.occ.some(u=>u&&u.fam&&u.fam.mine)&&us.some(u=>u&&u.fam&&u.fam.mine&&(u.state!=='ride'||u.st.pk==='queue')))continue;if((occ&&c.dwell>=(queued?C.board+2:C.board))||(!occ&&c.dwell>=(queued||pkNear(C)&&!C.free?C.board+6:C.emptyDwell??C.board))||c.dwell>C.board+14)c.depart=true;}}}
     else{if(C.phase==='run'&&C.empty&&C.rt<C.run-4&&us.some(u=>u&&u.fam&&u.fam.mine))C.rt=C.run-4;  // 빈 시범 운행 중에 우리 가족이 줄 서면 곧 멈춤
       if(C.phase==='board'){C.rest&&C.rest(C,dt,t);
-        if(seated){C.wait+=dt;if((moving===0&&C.wait>=2.5)||C.wait>=C.board){C.phase='run';C.rt=0;C.wait=0;C.empty=0;}}
+        if(seated){C.wait+=dt;if((moving===0&&C.wait>=2.5)||C.wait>=(moving?C.board+8:C.board)){C.phase='run';C.rt=0;C.wait=0;C.empty=0;}}
         else{C.wait=0;C.idle+=dt;if(C.idle>C.demo&&!moving&&!pkNear(C)&&!(C.low&&PKV.hide)){C.phase='run';C.rt=0;C.idle=0;C.empty=1;C.demo=rnd(18,34);}}}
       else{C.rt+=dt;const done=C.anim(C,dt,C.rt,t);if(done||C.rt>=C.run){C.phase='board';C.cyc++;C.idle=0;C.wait=0;C.rest&&C.rest(C,0,t);}}}
     }
@@ -3079,21 +3079,24 @@ const M_GIR=pkTexMat('gir',TX_GIRAFFE),M_ZEB=pkTexMat('zeb',TX_ZEBRA),M_ZEBH=pkT
 const PK_RW=a=>({pkViking:a>=3?0.1:0,pkWheel:0.06,pkCarousel:a>=1?0.1:0,pkDisco:a>=3?0.08:0,pkCups:a>=2?0.08:0,pkBumper:a>=3?0.08:0,pkCoaster:a>=3?0.08:0,pkFlume:a>=2?0.08:0,pkSafari:0.08});
 function pkZone(p){for(const [x,z,w,d,n] of PKZ)if(Math.abs(p.x-x)<w&&Math.abs(p.z-z)<d)return n;return '키즈카페인 랜드';}
 // 어른: '가족 다 같이 ○○ 타기' — 근처 가족(손잡은 아이·안은 아이 포함)을 한 번에 태움
-function parkActions(list,m){if(!game.started||m.pos.y>0.3||m.kid)return;
-  for(const C of PKL){const r=RIDES[C.id];if(dist(m.pos,C.entry)>3.4)continue;
-    const fam=me.members.filter(x=>x!==m&&!x.controlled&&x.state!=='ride'&&(x.carriedBy===m||x.holdTo===m||(!x.carriedBy&&dist(x.pos,m.pos)<7&&['free','hold','want','cling','playwith'].includes(x.state)))&&ageFit(r,x.age||30));
+function parkActions(list,m){if(!game.started||m.pos.y>0.3)return;
+  for(const C of PKL){const r=RIDES[C.id];if(dist(m.pos,C.entry)>3.4||(m.kid&&!ageFit(r,m.age||3)))continue;
+    const fam=me.members.filter(x=>x!==m&&!x.controlled&&!['ride','sleep','sleepCarried','eat'].includes(x.state)&&(x.carriedBy===m||!x.carriedBy||!x.carriedBy.kid)&&ageFit(r,x.age||30));
     const free=r.users.filter(u=>!u).length;if(!fam.length||free<2)continue;
     list.push({p:6.6,l:`가족 다 같이 ${C.name} 타기`,f:()=>pkFamRide(m,C,fam)});}}
 function pkFamRide(m,C,fam){const r=RIDES[C.id];if(m.carrying)drop(m);if(m.seat)standUp(m);
-  const who=[m,...fam];let n=0;
-  for(const x of who){const i=r.users.findIndex(u=>!u);if(i<0)break;if(x!==m){if(x.carriedBy)drop(x.carriedBy);if(x.seat)standUp(x);releaseRide(x);x.holdTo=null;x.playWith=null;x.clingTo=null;x.watching=false;x.aiWatch=null;x.task=null;if(x.state!=='ride')x.state='free';x.path=[];}
+  const who=[m,...fam.sort((a,b)=>(a.kid?0:1)-(b.kid?0:1))];let n=0,called=[];
+  for(const x of who){const i=r.users.findIndex(u=>!u);if(i<0)break;if(x!==m){if(x.carriedBy)drop(x.carriedBy);if(x.seat)standUp(x);releaseRide(x);x.holdTo=null;x.playWith=null;x.clingTo=null;x.watching=false;x.aiWatch=null;x.task=null;if(x.state!=='ride')x.state='free';x.path=[];
+      if(dist(x.pos,C.entry)>9){const a=rnd(0,Math.PI*2),d=rnd(0.7,1.4);x.pos.set(m.pos.x+Math.cos(a)*d,0,m.pos.z+Math.sin(a)*d);x.yaw=Math.atan2(C.entry.x-x.pos.x,C.entry.z-x.pos.z);if(!x.kid)called.push(ROLE[x.role]?ROLE[x.role].l:x.name);}}
     r.users[i]=x;x.resRide={r,i};n++;
     if(x===m||dist(x.pos,C.entry)<4.5)startRide(x);else{x.actT=60;goTo(x,C.entry,mm=>{if(mm.resRide&&mm.resRide.r===r&&mm.state!=='ride')startRide(mm);});}}
-  game.stats.together++;toast(`가족 ${n}명이 같이 ${C.name} 타요!`,true);for(const x of fam)if(x.kid)say(x,pick(['와 신난다!','엄마 아빠랑 같이 타!','빨리 가자~']),1.6);}
+  game.stats.together++;toast((called.length?`${called.join('·')}도 불렀어요! `:'')+`가족 ${n}명이 같이 ${C.name} 타요!`,true);
+  for(const x of fam){if(x.resRide&&x.resRide.r!==r)continue;if(x.kid)say(x,pick(['와 신난다!','엄마 아빠랑 같이 타!','빨리 가자~']),1.6);else if(Math.random()<0.6)say(x,pick(['나도 탈래~','오랜만에 신난다!','같이 타자!','어른도 재밌네 ㅎㅎ']),1.6);}}
 // 다른 가족 아이가 테마파크 놀이기구를 고르면 어른 한 명이 같이 탈 때가 많음
-function pkEscort(k,id){const r=RIDES[id];if(!r||!r.park||k.fam.mine||Math.random()>0.6)return;
-  const a=adultsOf(k.fam).find(a=>!a.controlled&&!a.task&&!a.carrying&&!a.resRide&&a.state!=='ride');if(!a)return;const j=r.users.findIndex(u=>!u);if(j<0)return;
-  if(a.seat)standUp(a);a.watching=false;a.aiWatch=null;r.users[j]=a;a.resRide={r,i:j};goTo(a,PKR[id].entry,mm=>{if(mm.resRide&&mm.resRide.r===r&&mm.state!=='ride')startRide(mm);});}
+function pkEscort(k,id){const r=RIDES[id];if(!r||!r.park||k.fam.mine||Math.random()>0.85)return;
+  const A=adultsOf(k.fam).filter(a=>!a.controlled&&!a.task&&!a.carrying&&!a.resRide&&a.state!=='ride'&&ageFit(r,a.age||30));
+  A.forEach((a,q)=>{if(q>0&&Math.random()>0.55)return;const j=r.users.findIndex(u=>!u);if(j<0)return;
+    if(a.seat)standUp(a);a.watching=false;a.aiWatch=null;r.users[j]=a;a.resRide={r,i:j};goTo(a,PKR[id].entry,mm=>{if(mm.resRide&&mm.resRide.r===r&&mm.state!=='ride')startRide(mm);});});}
 // 북쪽 벽(벽화·간판 포함): 테마파크에서 볼 때 반투명하게 할 수 있도록 재질을 따로
 for(const o of scene.children){if(!(o.isMesh)||!o.material||Array.isArray(o.material))continue;const p=o.position;if(p.z>-14.85||p.z<-15.45||p.y<0.2)continue;if(o.userData.rigid)continue;
   o.userData.m0=o.material;PKW.list.push(o);}
