@@ -2414,7 +2414,7 @@ function pkInput(){const ix=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.ha
 /* ---------- 공용 탑승 틀 ----------
    mode 'phase'  : 다 같이 타고(board) → 운행(run) → 내림. 자리는 정해진 의자(i번)
    mode 'carrier': 곤돌라·통나무배·코스터 기차·사파리 버스처럼 탈것이 정거장에 오면 빈자리에 탐 */
-function pkDef(C){C.phase='board';C.wait=0;C.rt=0;C.cyc=0;C.idle=rnd(4,14);C.demo=C.demo||rnd(16,26);C.resT=[];PKR[C.id]=C;PKL.push(C);
+function pkDef(C){C.G.userData.pkLow=!!C.low;C.phase='board';C.wait=0;C.rt=0;C.cyc=0;C.idle=rnd(4,14);C.demo=C.demo||rnd(16,26);C.resT=[];PKR[C.id]=C;PKL.push(C);
   const cap=C.mode==='carrier'?C.cars.reduce((n,c)=>n+c.seats.length,0):C.seats.length;
   if(C.mode==='carrier')for(const c of C.cars){c.occ=Array(c.seats.length).fill(null);c.trip=c.trip||0;c.at=c.at??false;}
   defRide(C.id,{name:C.name,verb:C.verb||'타기',adult:1,park:1,minAge:C.minAge??2,maxAge:99,cap,dur:9999,near:C.near||2.4,
@@ -2471,7 +2471,7 @@ function pkWall(dt){const want=cam.tz<-15.05&&cam.tz>-29?0.16:1;if(Math.abs(PKW.
 // 매장 안(문에서 먼 곳)에 있을 때는 벽 너머 낮은 놀이기구·바닥 장식은 어차피 안 보이니 그리지 않음
 const PKV={hide:false};
 function pkVis(){const hide=cam.tz>-11;if(((PKV.f=(PKV.f|0)+1)%10)===0)for(const m of all){if(m.fam&&m.fam.mine)continue;const v=!(hide&&m.pos.z<-15.6&&m.pos.y<3.4);if(m.c.root.visible!==v)m.c.root.visible=v;}
-  if(hide===PKV.hide)return;PKV.hide=hide;for(const C of PKL)if(C.low){C.G.visible=!hide;C.G.matrixWorldAutoUpdate=!hide;}for(const B of SB.batches.values())if(B.park&&B.mesh)B.mesh.visible=!hide;}
+  if(hide===PKV.hide)return;PKV.hide=hide;for(const C of PKL)if(C.low)for(const o of C.upd){o.visible=!hide;o.matrixWorldAutoUpdate=!hide;}for(const B of SB.batches.values())if(B.park&&B.mesh)B.mesh.visible=!hide;}
 
 /* ---------- 곡선 위를 달리는 탈것 공용 ---------- */
 function pkPath(pts,closed=true){const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p[0],p[1],p[2])),closed,'centripetal');c.arcLengthDivisions=600;const L=c.getLength();return {c,L};}
@@ -3891,7 +3891,7 @@ function sbBuild(){const chars=new Set(all.concat(staffs,NET.list).map(m=>m.c.ro
       if(o.onBeforeRender!==THREE.Object3D.prototype.onBeforeRender||o.customDepthMaterial||o.layers.mask!==1)return;
       const anc=[];let p=o,vis=true;while(p&&p!==scene){if(!p.visible){vis=false;break;}anc.push(p);p=p.parent;}if(!vis)return;
       const mk=sbMatKey(m),hasUV=!mk.bake&&!!g.attributes.uv;v.setFromMatrixPosition(o.matrixWorld);
-      const cell=Math.floor(WX(v.x)/SB.cell)+','+Math.floor(WZ(v.z)/SB.cell),pk=v.z<-15.3,bkey=mk.key+'#'+(o.castShadow?1:0)+(o.receiveShadow?1:0)+(hasUV?1:0)+'#'+cell+(pk?'#P':'');
+      const cell=Math.floor(WX(v.x)/SB.cell)+','+Math.floor(WZ(v.z)/SB.cell),pk=v.z<-15.3&&(!anc[anc.length-1].userData.rigid||!!anc[anc.length-1].userData.pkLow),bkey=mk.key+'#'+(o.castShadow?1:0)+(o.receiveShadow?1:0)+(hasUV?1:0)+'#'+cell+(pk?'#P':'');
       const it={o,m,g,pv:g.attributes.position.version,snap:Float64Array.from(o.matrixWorld.elements),anc,dx:r.dx,dz:r.dz,bkey,bake:mk.bake,out:false};
       if(!SB.mats.has(m))SB.mats.set(m,{snap:sbMatSnap(m),items:[]});SB.mats.get(m).items.push(it);
       let B=SB.batches.get(bkey);if(!B){B={key:bkey,items:[],mesh:null,bake:mk.bake,mat:m,cast:o.castShadow,recv:o.receiveShadow,uv:hasUV,park:pk};SB.batches.set(bkey,B);}B.items.push(it);it.B=B;SB.items.push(it);});}
