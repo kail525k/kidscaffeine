@@ -325,6 +325,10 @@ body:not(.touch) .fm-fold{display:block;justify-self:start;padding:6px 14px;bord
 #talkFam{justify-self:start;min-height:40px;font-size:14px;padding:7px 12px}
 @media(max-width:900px){#talk{width:calc(100vw - 24px)}}
 #spdFx{position:fixed;inset:-12%;pointer-events:none;z-index:4;opacity:0;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,0) 0deg 1.5deg,rgba(255,255,255,.8) 1.8deg 2.2deg,rgba(255,255,255,0) 2.5deg 5.5deg);-webkit-mask-image:radial-gradient(circle at 50% 50%,transparent 0 33%,#000 70%);mask-image:radial-gradient(circle at 50% 50%,transparent 0 33%,#000 70%);}
+#spdM{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:6;pointer-events:none;display:none;padding:6px 16px;border-radius:999px;background:rgba(20,24,40,.72);color:#fff;font:800 20px/1.2 system-ui,sans-serif;letter-spacing:.5px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#spdM.on{display:block}#spdM.hot{background:rgba(255,70,90,.85)}
+#cdFx{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%) scale(.6);z-index:6;pointer-events:none;opacity:0;color:#fff;font:900 120px/1 system-ui,sans-serif;text-shadow:0 6px 0 #ff5f6d,0 10px 30px rgba(0,0,0,.45);transition:transform .18s,opacity .18s}
+#cdFx.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 </style>
 </head>
 <body>
@@ -2645,7 +2649,10 @@ function pkTick(dt){if(!PKL.length)return;const t=game.t;
     for(let i=0;i<us.length;i++){const u=us[i];if(!u){C.resT[i]=0;continue;}
       if(u.state!=='ride'){C.resT[i]=(C.resT[i]||0)+dt;if(C.resT[i]>50){us[i]=null;if(u.resRide&&u.resRide.r===r)u.resRide=null;C.resT[i]=0;}else if(u.fam&&u.fam.mine)moving++;continue;}
       C.resT[i]=0;const p=u.st.pk;if(p==='seat')seated++;else if(p==='walk')moving++;else if(p==='queue'&&C.mode!=='carrier')moving++;}
-    if(C.mode==='carrier'){C.tick(C,dt,t);for(const c of C.cars){if(!c.at)continue;
+    if(C.mode==='carrier'){C.tick(C,dt,t);
+      // 우리 가족이 줄 섰는데 빈 차가 멀리 돌고 있으면 바로 정거장 앞으로 불러옴(혼자 타도 오래 안 기다리게)
+      if(us.some(u=>u&&u.fam&&u.fam.mine&&u.state==='ride'&&u.st.pk==='queue'))for(const c of C.cars){if(c.at||!c.go||c.occ.some(Boolean))continue;const rem=c.s0+C.P.L*(c.lap+1)-c.s;if(rem>C.brake+8){c.s=c.s0+C.P.L*(c.lap+1)-(C.brake+8);c.v=Math.min(c.v,5);c.lch=true;c.lt=null;}}
+      for(const c of C.cars){if(!c.at)continue;
         const walking=us.some(u=>u&&u.state==='ride'&&u.st.car===c&&u.st.pk==='walk'),unload=us.some(u=>u&&u.state==='ride'&&u.st.car===c&&u.st.pk==='off'),occ=c.occ.some(Boolean);
         const queued=us.some(u=>u&&u.state==='ride'&&u.st.pk==='queue');
         if(c.hold){c.dwell+=dt;if(walking||unload)continue;if(c.dwell<C.board+12&&c.occ.some(u=>u&&u.fam&&u.fam.mine)&&us.some(u=>u&&u.fam&&u.fam.mine&&(u.state!=='ride'||u.st.pk==='queue')))continue;if((occ&&c.dwell>=(queued?C.board+2:C.board))||(!occ&&c.dwell>=(queued||pkNear(C)&&!C.free?C.board+6:C.emptyDwell??C.board))||c.dwell>C.board+14)c.depart=true;}}}
@@ -2697,11 +2704,11 @@ const PGATE={x0:10.5,x1:12.3,x:11.4};
  hedge(-HX-0.4,-HX,PZ,-HZ-0.4);hedge(EX,EX+0.4,PZ,-HZ-0.4);hedge(-HX-0.4,EX+0.4,PZ-0.4,PZ);
  // 나무·가로등·벤치·풍선
  const tree=(x,z,s=1)=>{cyl(0.14*s,0.18*s,1.4*s,'#a8683f',x,0.7*s,z);mesh(new THREE.SphereGeometry(0.85*s,10,8),'#6cc48a',x,1.85*s,z);mesh(new THREE.SphereGeometry(0.6*s,10,8),'#86d39a',x+0.25*s,2.4*s,z-0.1*s);block(x-0.2,x+0.2,z-0.2,z+0.2,2);};
- for(const [x,z,s] of [[-20.6,-17,1.1],[-20.6,-20,1],[-20.6,-30.6,1.2],[5.2,-17.2,0.8],[18.6,-16.8,1],[22.8,-16.6,1.1],[27.6,-17.2,0.9],[31.8,-16.6,1],[36.8,-16.7,1.1],[41.6,-16.6,1],
+ for(const [x,z,s] of [[5.2,-17.2,0.8],[18.6,-16.8,1],[22.8,-16.6,1.1],
    [45.8,-48.6,1.2],[25.6,-48.8,1.1],[13.6,-48.8,1],[8.2,-48.8,1.2],[-6.0,-31.6,0.9],[-6.0,-24.8,0.9],[7.6,-24.6,1],[18.2,-24.6,0.9],[9.6,-31.6,1],[14.4,-31.6,1],[25.6,-31.8,1],[28.6,-31.4,0.9],[37.2,-32.4,1],[44.4,-32.8,0.9]])tree(x,z,s);
  // 침엽수·꽃밭·구름(GPT: 나무 종류 다양하게, 빈 잔디에 화단, 하늘에 구름)
  const pine=(x,z,s=1)=>{cyl(0.12*s,0.15*s,0.9*s,'#8b5a3c',x,0.45*s,z);mesh(new THREE.ConeGeometry(0.95*s,1.6*s,8),'#3f9e66',x,1.55*s,z);mesh(new THREE.ConeGeometry(0.7*s,1.3*s,8),'#4fb276',x,2.35*s,z);block(x-0.2,x+0.2,z-0.2,z+0.2,2);};
- for(const [x,z,s] of [[-20.8,-34,1.3],[-20.8,-44,1.2],[-17,-49,1.1],[-10,-49,1.3],[19.5,-49,1.2],[33,-49.2,1.2],[-8.5,-24.8,0.9],[-7.4,-31.6,1.0],[29.2,-24.5,0.8],[37.2,-24.6,0.8],[16.6,-30.8,0.9]])pine(x,z,s);
+ for(const [x,z,s] of [[-10,-49,1.1],[19.5,-49,1.2],[33,-49.2,1.2],[-8.5,-24.8,0.9],[-7.4,-31.6,1.0],[29.2,-24.5,0.8],[37.2,-24.6,0.8],[16.6,-30.8,0.9]])pine(x,z,s);
  const bed=(x,z,w,d)=>{const b=cyl(1,1,0.18,'#b88a5a',x,0.09,z,scene,14);b.scale.set(w,1,d);const g=cyl(0.92,0.92,0.2,'#7cc47f',x,0.12,z,scene,14);g.scale.set(w,1,d);const C2=['#ff5f8f','#ffd23f','#ffffff','#b9a3ff','#ff9f43'];
    for(let k=0;k<Math.round(6*w*d);k++){const a=k*2.399,r=Math.sqrt((k+0.5)/(6*w*d))*0.8;mesh(geo('pkflw',()=>new THREE.SphereGeometry(0.09,6,4)),C2[k%C2.length],x+Math.cos(a)*r*w,0.3,z+Math.sin(a)*r*d);}block(x-w,x+w,z-d,z+d,0.5);};
  for(const [x,z,w,d] of [[-14,-19.4,1.3,0.6],[-5,-19.4,1.2,0.6],[4.5,-24.5,1,0.6],[19,-25.2,1.1,0.5],[29,-19.3,1.2,0.6],[38,-19.3,1.2,0.6],[-1,-33,1.4,0.6],[8,-33,1.1,0.5],[22,-33,1.2,0.6],[36,-37,1,0.5],[14.6,-38.5,0.6,1.2],[13.2,-46,0.6,1.1],[-2.5,-49,1.4,0.5]])bed(x,z,w,d);
@@ -2949,30 +2956,37 @@ const M_GIR=pkTexMat('gir',TX_GIRAFFE),M_ZEB=pkTexMat('zeb',TX_ZEBRA),M_ZEBH=pkT
  postSign(['범퍼카','3세 이상 · 아이 옆에 어른'],C.entry.x+1.4,C.entry.z+0.1,0,{border:'#ffd23f'});PKZ.push([G.position.x,G.position.z,5.4,3.9,'범퍼카']);}
 
 
-/* ---------- 7. 패밀리 코스터(대형): 랜드 한 바퀴 — 체인 오르막(18.6m) → 큰 낙하 → 기울어진 커브 → 낙타등 → 360° 옆으로 돌기
-   → 정문 위를 지나 → 360° 세로 루프 → 대관람차 옆 → 사파리 위 → 산 터널(땅속) → 정거장. 탈것 기울기·뒤집힘을 그대로 따라감 ---------- */
-{const C={id:'pkCoaster',name:'패밀리 코스터',mode:'carrier',minAge:3,board:8,happy:26,drainPS:0.1,emptyDwell:20,brake:24,brakeK:0.55,gapMin:0,tilt:true,fpCenter:true,vk:7,vkd:7,tip:'안전바 내려갑니다~ 꽉 잡으세요!',
-   kl:['꺄아아아~!','올라간다 올라간다…','거꾸로다!!','손 들어!','또 타고 싶어!','터널이다~'],al:['으아아아!','심장 떨어질 뻔','애들이 더 잘 타네 ㅋㅋ','와 바람 시원하다','이거 진짜 무섭다!']};
+/* ---------- 7. 패밀리 코스터(초대형): 랜드 한 바퀴 — 체인 오르막(26m) → 큰 낙하(시속 80km) → 기울어진 커브 → 낙타등 → 360° 옆으로 돌기
+   → 산 터널② → 360° 루프② → 정문 위 → 360° 루프① → 로켓 발사대(3·2·1 → 시속 80km) → 하늘 꼭대기 탑햇(수직으로 올라갔다 수직 낙하)
+   → 사파리 위 → 산 터널①(땅속) → 정거장. 탈것 기울기·뒤집힘을 그대로 따라감 ---------- */
+{const C={id:'pkCoaster',name:'패밀리 코스터',mode:'carrier',minAge:3,board:8,happy:28,drainPS:0.1,emptyDwell:20,brake:24,brakeK:0.55,gapMin:0,tilt:true,fpCenter:true,vk:7,vkd:7,tip:'안전바 내려갑니다~ 꽉 잡으세요!',
+   kl:['꺄아아아~!','올라간다 올라간다…','거꾸로다!!','손 들어!','또 타고 싶어!','터널이다~','슝 발사다!!'],al:['으아아아!','심장 떨어질 뻔','애들이 더 잘 타네 ㅋㅋ','와 바람 시원하다','이거 진짜 무섭다!','발사할 때 숨 멎는 줄']};
  const G=C.G=pkGroup(2.0,-43.0);C.entry=pkL(C,-1.0,8.6);const gx=G.position.x,gz=G.position.z;
- // 길: [x(랜드 좌표), 높이, z(랜드 좌표), 기울기(도), 표시]
+ // 길: [x(랜드 좌표), 높이, z(랜드 좌표), 기울기(도), 표시]  st 정거장 · lf 체인 · top 꼭대기 · tn 터널 · lp 세로 루프 · lh 발사대(멈춤) · la 발사
  const RAW=[[-3.1,0.95,-40,0,'st'],[0.3,0.95,-40,0,'st'],[3.7,0.95,-40,0,'st'],
-  [6.2,1.15,-40.3,-8,'lf'],[8.3,2.2,-41.6,-12,'lf'],[9.0,3.7,-43.8,0,'lf'],[9.1,5.5,-46.2,0,'lf'],[9.7,7.2,-48.5,10,'lf'],[11.6,8.7,-49.4,0,'lf'],[16,11.8,-49.4,0,'lf'],[21,15.0,-49.4,0,'lf'],[25.5,17.8,-49.4,0,'lf'],[28.0,18.6,-49.4,0,'top'],
-  [30.2,18.2,-49.35,0],[32.8,12.5,-49.4,0],[35.5,4.2,-49.4,0],[38.0,2.4,-49.3,0],[41.0,5.0,-49.0,15],[44.3,7.2,-48.0,58],[46.0,7.0,-45.2,45],
-  [46.3,5.2,-41.5,0],[46.3,3.0,-38.6,0],[46.3,6.8,-35.6,0],[46.3,4.7,-32.6,0],[46.3,4.7,-30.6,120],[46.3,4.7,-28.6,240],[46.3,4.7,-26.6,360],[46.3,4.6,-23.4,360],
-  [45.6,5.0,-18.8,415],[42.8,5.4,-16.9,410],[38.5,6.6,-17.0,360],[33,7.6,-17.0,360],[27.5,8.0,-17.0,360],[21,6.8,-17.0,360],[16.2,7.2,-17.0,360],[11.4,7.6,-17.0,360],[7.0,5.6,-17.0,360],[3.6,2.3,-17.0,360,'lp']];
- {const xc=-1.8,r=4.4,rl=r/PKS,yc=1.5+r;for(let k=0;k<=8;k++){const f=k/8*Math.PI*2;RAW.push([xc-rl*Math.sin(f),yc-r*Math.cos(f),-17.0-0.85*k/8,360,'lp']);}}
- RAW.push([-6.6,2.1,-17.85,360,'lp'],[-12,4.6,-17.7,360],[-18.6,6.0,-17.6,412],[-21.0,6.4,-20.4,405],[-21.5,5.0,-24.4,360],[-21.6,4.0,-28.0,360],[-21.3,8.0,-32.6,360],[-21.3,9.4,-38,360],[-21.3,8.0,-43.6,360],
-  [-20.6,7.4,-47.6,410],[-18.0,7.0,-49.3,405],[-13.5,6.3,-49.3,360],[-9.0,4.8,-49.0,360],[-6.6,2.9,-48.3,365],[-5.2,1.1,-47.6,375,'tn'],[-3.9,-0.6,-46.4,385,'tn'],[-3.5,-0.5,-44.4,370,'tn'],[-4.0,0.7,-42.6,345,'tn'],[-4.3,0.95,-41.1,345],[-4.0,0.95,-40.35,360]);
- const pts=RAW.map(q=>[(q[0]-gx)*PKS,q[1],(q[2]-gz)*PKS]);const P=C.P=pkPath(pts);P.c.arcLengthDivisions=3000;P.c.updateArcLengths();P.L=P.c.getLength();const n=RAW.length;
- // 각 지점의 기울기·표시를 길 위 거리로 옮겨, 0.25마다 진행방향(T)·윗방향(U) 틀을 미리 계산(루프는 윗방향을 이어 붙여 뒤집힘도 자연스럽게)
+  [6.2,1.15,-40.3,-8,'lf'],[8.3,2.3,-41.6,-12,'lf'],[9.0,4.2,-43.8,0,'lf'],[9.1,6.6,-46.2,0,'lf'],[9.7,8.9,-48.5,10,'lf'],[11.6,10.8,-49.4,0,'lf'],[16,15.2,-49.4,0,'lf'],[21,19.8,-49.4,0,'lf'],[25.0,23.6,-49.4,0,'lf'],[27.6,25.5,-49.4,0,'lf'],[29.6,26.0,-49.4,0,'top'],
+  [31.4,25.6,-49.35,0],[33.4,19.5,-49.4,0],[35.4,9.0,-49.4,0],[37.4,2.6,-49.4,0],[39.8,2.4,-49.3,0],[42.2,4.6,-49.0,25],[44.6,6.6,-47.8,58],[46.0,6.8,-45.2,45],
+  [46.3,5.0,-41.5,0],[46.3,3.0,-38.6,0],[46.3,6.8,-35.6,0],[46.3,4.7,-32.6,0],[46.3,4.7,-30.6,120],[46.3,4.7,-28.6,240],[46.3,4.7,-26.6,360],
+  [46.3,4.2,-23.8,360],[46.1,2.0,-21.2,365,'tn'],[45.3,0.2,-19.0,395,'tn'],[43.4,-0.3,-17.6,405,'tn'],[41.0,0.4,-17.1,385,'tn'],[38.8,1.5,-17.0,360,'lp']];
+ const LOOPS=[[33.4,4.6],[-1.8,4.4]];   // [가운데 x, 반지름(높이 단위)]
+ const addLoop=(xc,r)=>{const rl=r/PKS,yc=1.5+r;for(let k=0;k<=8;k++){const f=k/8*Math.PI*2;RAW.push([xc-rl*Math.sin(f),yc-r*Math.cos(f),-17.0-0.85*k/8,360,'lp']);}};
+ addLoop(...LOOPS[0]);
+ RAW.push([28.6,2.0,-17.85,360,'lp'],[24.6,4.2,-17.4,360],[20.4,6.4,-17.0,360],[16.2,7.2,-17.0,360],[11.4,7.6,-17.0,360],[7.0,5.6,-17.0,360],[3.6,2.3,-17.0,360,'lp']);
+ addLoop(...LOOPS[1]);
+ RAW.push([-6.6,2.1,-17.85,360,'lp'],[-11.6,2.6,-17.7,360],[-17.4,1.9,-17.6,395],[-20.4,2.4,-19.4,410],[-21.4,3.0,-22.4,368,'lh'],[-21.5,3.0,-24.4,360,'lh'],[-21.5,3.0,-26.4,360,'lh'],
+  [-21.5,3.0,-28.2,360,'la'],[-21.5,3.0,-30.6,360,'la'],[-21.45,3.1,-33.0,360,'la'],
+  [-21.4,4.0,-35.0,360],[-21.4,8.6,-36.7,360],[-21.4,15.0,-37.5,360],[-21.4,20.6,-37.9,360],[-21.4,23.2,-38.6,360],[-21.4,24.0,-39.6,360],[-21.4,23.2,-40.6,360],[-21.4,20.6,-41.3,360],[-21.4,15.0,-41.7,360],[-21.4,8.6,-42.4,360],
+  [-21.3,4.4,-44.0,360],[-20.9,3.8,-46.2,380],[-19.5,4.4,-48.5,410],[-17.0,5.2,-49.3,405],[-13.5,5.8,-49.3,360],[-9.0,4.8,-49.0,360],[-6.6,2.9,-48.3,365],
+  [-5.2,1.1,-47.6,375,'tn'],[-3.9,-0.6,-46.4,385,'tn'],[-3.5,-0.5,-44.4,370,'tn'],[-4.0,0.7,-42.6,345,'tn'],[-4.3,0.95,-41.1,345],[-4.0,0.95,-40.35,360]);
+ const pts=RAW.map(q=>[(q[0]-gx)*PKS,q[1],(q[2]-gz)*PKS]);const P=C.P=pkPath(pts);P.c.arcLengthDivisions=4000;P.c.updateArcLengths();P.L=P.c.getLength();const n=RAW.length;
+ // 각 지점의 기울기·표시를 길 위 거리로 옮겨, 0.25마다 진행방향(T)·윗방향(U) 틀을 미리 계산(루프·탑햇은 윗방향을 이어 붙여 뒤집힘도 자연스럽게)
  const ST=0.25,NS=Math.ceil(P.L/ST),Fp=new Float32Array(NS*3),Ft=new Float32Array(NS*3),Fu=new Float32Array(NS*3),Ff=new Uint8Array(NS),Fy=new Float32Array(NS);
  const rollAt=t=>{const f=t*n,i=Math.floor(f)%n,j=(i+1)%n,w=f-Math.floor(f),a=RAW[i][3],b=RAW[j][3];let d=((b-a)%360+540)%360-180;return (a+d*(w*w*(3-2*w)))*Math.PI/180;};
- const flagAt=t=>{const f=t*n,i=Math.floor(f)%n,j=(i+1)%n;const a=RAW[i][4],b=RAW[j][4];return (a==='lp'||b==='lp')?1:((a==='lf'||a==='st')&&(b==='lf'||b==='top'))?2:(a==='tn'||b==='tn')?3:(a==='st'&&b==='st')?4:0;};
+ const flagAt=t=>{const f=t*n,i=Math.floor(f)%n,j=(i+1)%n;const a=RAW[i][4],b=RAW[j][4];return (a==='lp'||b==='lp')?1:((a==='lf'||a==='st')&&(b==='lf'||b==='top'))?2:(a==='tn'||b==='tn')?3:(a==='st'&&b==='st')?4:(a==='lh'&&(b==='lh'||b==='la'))?5:a==='la'?6:0;};
  {const p=new THREE.Vector3(),t=new THREE.Vector3(),u=new THREE.Vector3(),up=new THREE.Vector3(0,1,0),pu=new THREE.Vector3(0,1,0),wu=new THREE.Vector3();let blend=0;
   for(let i=0;i<NS;i++){const s=i*ST,uu=s/P.L,tt=P.c.getUtoTmapping(uu);P.c.getPointAt(uu,p);P.c.getTangentAt(uu,t);const fl=flagAt(tt);Ff[i]=fl;
-    // 기본 틀: 하늘 방향 기준 / 루프: 앞 틀을 이어 받음
     pu.addScaledVector(t,-pu.dot(t)).normalize();wu.copy(up).addScaledVector(t,-t.y);const wl=wu.length();
-    if(fl===1||wl<0.25){u.copy(pu);blend=1;}else{wu.multiplyScalar(1/wl);if(blend>0){blend=Math.max(0,blend-ST/4);u.copy(wu).lerp(pu,blend).normalize();}else u.copy(wu);}
+    if(fl===1||wl<0.45){u.copy(pu);blend=1;}else{wu.multiplyScalar(1/wl);if(blend>0){blend=Math.max(0,blend-ST/4);u.copy(wu).lerp(pu,blend).normalize();}else u.copy(wu);}
     pu.copy(u);const rl=fl===1?0:rollAt(tt);if(rl)u.applyAxisAngle(t,rl);
     Fp.set([p.x,p.y,p.z],i*3);Ft.set([t.x,t.y,t.z],i*3);Fu.set([u.x,u.y,u.z],i*3);Fy[i]=p.y;}}
  const _fa=new THREE.Vector3(),_fb=new THREE.Vector3(),_fx=new THREE.Vector3(),_fm=new THREE.Matrix4();
@@ -2981,39 +2995,50 @@ const M_GIR=pkTexMat('gir',TX_GIRAFFE),M_ZEB=pkTexMat('zeb',TX_ZEBRA),M_ZEBH=pkT
    T.set(Ft[i*3]+(Ft[j*3]-Ft[i*3])*w,Ft[i*3+1]+(Ft[j*3+1]-Ft[i*3+1])*w,Ft[i*3+2]+(Ft[j*3+2]-Ft[i*3+2])*w).normalize();
    U.set(Fu[i*3]+(Fu[j*3]-Fu[i*3])*w,Fu[i*3+1]+(Fu[j*3+1]-Fu[i*3+1])*w,Fu[i*3+2]+(Fu[j*3+2]-Fu[i*3+2])*w);U.addScaledVector(T,-U.dot(T)).normalize();return i;};
  const orient=(o,T,U)=>{_fx.crossVectors(U,T).normalize();_fm.makeBasis(_fx,U,T);o.quaternion.setFromRotationMatrix(_fm);};
- // 레일(좌우)·가운데 받침관·침목·체인
+ const D=(x,z)=>[(x-gx)*PKS,(z-gz)*PKS];
+ // 레일(좌우)·가운데 받침관·침목·체인·발사 코일(파란 빛)
  const L=[],R=[],Sp=[],sd=new THREE.Vector3(),q0=new THREE.Vector3(),T0=new THREE.Vector3(),U0=new THREE.Vector3();
  for(let i=0;i<NS;i+=2){C.frame(i*ST,q0,T0,U0);sd.crossVectors(T0,U0).normalize();L.push(q0.clone().addScaledVector(sd,0.45));R.push(q0.clone().addScaledVector(sd,-0.45));Sp.push(q0.clone().addScaledVector(U0,-0.32));}
  for(const A of [L,R])mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(A,true),A.length,0.085,7,true),'#ff5f6d',0,0,0,G);
  mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Sp,true),Sp.length,0.17,7,true),'#ffd23f',0,0,0,G);
+ const coilM=mat('#6fd8ff',{emissive:'#39b8ff',emissiveIntensity:0.5});C.coilM=coilM;
  for(let i=0;i<NS;i+=4){C.frame(i*ST,q0,T0,U0);const tie=boxM(1.15,0.08,0.18,'#3b3f55',0,0,0,G);tie.position.copy(q0).addScaledVector(U0,-0.1);orient(tie,T0,U0);
-   if(Ff[i]===2&&i%8===4){const ch=boxM(0.16,0.06,0.5,'#2b2a33',0,0,0,G);ch.position.copy(q0).addScaledVector(U0,-0.04);orient(ch,T0,U0);}}
+   if(Ff[i]===2&&i%8===4){const ch=boxM(0.16,0.06,0.5,'#2b2a33',0,0,0,G);ch.position.copy(q0).addScaledVector(U0,-0.04);orient(ch,T0,U0);}
+   if(Ff[i]===5||Ff[i]===6){const co=new THREE.Mesh(geo('pkcoil',()=>new THREE.BoxGeometry(0.22,0.1,0.7)),coilM);co.position.copy(q0).addScaledVector(U0,-0.02);orient(co,T0,U0);G.add(co);}}
  // 지지대: 길 위에는 세우지 않음(사람 다니는 길·광장·분수)
- const onPath=(x,z)=>(z>-37.2&&z<-34.4)||(z>-23.2&&z<-20.8)||(x>10&&x<12.8)||(x>28&&x<30.8&&z<-36.8)||(x>5.8&&x<13.8&&z>-20.6)||Math.hypot(x-16.2,z-18.2)<2.2||(x>-6.9&&x<-0.4&&z<-41.6&&z>-49.6);
+ const onPath=(x,z)=>(z>-37.2&&z<-34.4&&x>-7)||(z>-23.2&&z<-20.8)||(x>10&&x<12.8)||(x>28&&x<30.8&&z<-36.8)||(x>5.8&&x<13.8&&z>-20.6)||Math.hypot(x-16.2,z-18.2)<2.2||(x>-6.9&&x<-0.4&&z<-41.6&&z>-49.6)||(x>40.6&&z>-21.2);
  const sup=(px,pz,top,w)=>{const lx=gx+px/PKS,lz=gz+pz/PKS;if(onPath(lx,lz))return;if(w>3.2){pkBeam(G,[px+w,0,pz],[px,top,pz],0.13,'#ffffff');pkBeam(G,[px-w,0,pz],[px,top,pz],0.13,'#ffffff');cyl(0.3,0.35,0.25,'#b7a99a',px+w,0.12,pz,G,8);cyl(0.3,0.35,0.25,'#b7a99a',px-w,0.12,pz,G,8);}
    else{cyl(0.15,0.18,top,'#ffffff',px,top/2,pz,G,8);cyl(0.3,0.35,0.25,'#b7a99a',px,0.12,pz,G,8);}};
- for(let i=0;i<NS;i+=14){if(Ff[i]===4||Ff[i]===3)continue;C.frame(i*ST,q0,T0,U0);const h=q0.y-0.5;
-   if(Ff[i]===1)continue;
+ for(let i=0;i<NS;i+=14){if(Ff[i]===4||Ff[i]===3||Ff[i]===1)continue;C.frame(i*ST,q0,T0,U0);if(Math.abs(T0.y)>0.5)continue;const h=q0.y-0.5;
    if(U0.y<0.5){if(U0.y<-0.3)continue;sup(q0.x,q0.z,Math.max(0.5,q0.y-0.9),0);continue;}
    if(h<0.9)continue;sd.crossVectors(T0,U0);sd.y=0;sd.normalize();if(h>5){const lx=gx+q0.x/PKS,lz=gz+q0.z/PKS;if(!onPath(lx,lz)){for(const s2 of [-1,1]){const fx=q0.x+sd.x*s2*1.25,fz=q0.z+sd.z*s2*1.25;pkBeam(G,[fx,0,fz],[q0.x,h,q0.z],0.13,'#ffffff');cyl(0.3,0.35,0.25,'#b7a99a',fx,0.12,fz,G,8);}
        pkBeam(G,[q0.x+sd.x*0.8,h*0.38,q0.z+sd.z*0.8],[q0.x-sd.x*0.8,h*0.38,q0.z-sd.z*0.8],0.07,'#ffffff');}}
    else sup(q0.x,q0.z,h,0);}
- {const xc=(-1.8-gx)*PKS,zc=(-17.4-gz)*PKS,r=4.4,yc=1.5+r;for(const sx of [-1,1]){const x=xc+sx*(r+0.35);pkBeam(G,[x,0,zc-1.3],[x,yc,zc],0.16,'#ffffff');pkBeam(G,[x,0,zc+1.3],[x,yc,zc],0.16,'#ffffff');cyl(0.3,0.35,0.25,'#b7a99a',x,0.12,zc-1.3,G,8);cyl(0.3,0.35,0.25,'#b7a99a',x,0.12,zc+1.3,G,8);}}
+ for(const [xl,r] of LOOPS){const [xc,zc]=D(xl,-17.4),yc=1.5+r;for(const sx of [-1,1]){const x=xc+sx*(r+0.35);pkBeam(G,[x,0,zc-1.3],[x,yc,zc],0.16,'#ffffff');pkBeam(G,[x,0,zc+1.3],[x,yc,zc],0.16,'#ffffff');cyl(0.3,0.35,0.25,'#b7a99a',x,0.12,zc-1.3,G,8);cyl(0.3,0.35,0.25,'#b7a99a',x,0.12,zc+1.3,G,8);}}
+ // 탑햇 탑: 꼭대기 아래 큰 기둥 + 앞뒤 A자 받침
+ {const [px,pz]=D(-21.75,-39.6),top=23.2;cyl(0.32,0.42,top,'#ffffff',px,top/2,pz,G,10);cyl(0.7,0.8,0.3,'#b7a99a',px,0.15,pz,G,10);
+  for(const s of [-1,1]){pkBeam(G,[px,0,pz+s*3.2],[px,top-0.6,pz],0.15,'#ffffff');cyl(0.3,0.35,0.25,'#b7a99a',px,0.12,pz+s*3.2,G,8);pkBeam(G,[px,top*0.45,pz+s*1.8],[px,top*0.45,pz],0.08,'#ffffff');}}
+ // 로켓 발사대: 문 모양 기둥 + 카운트다운 불빛 3개
+ {const [px,pz]=D(-21.5,-27.4),y0=3.0;for(const s of [-1,1])cyl(0.12,0.14,y0+2.8,'#3b3f55',px+s*1.15,(y0+2.8)/2,pz,G,8);boxM(2.6,0.35,0.35,'#ff5f6d',px,y0+2.8,pz,G);
+  C.lamps=[-0.7,0,0.7].map(dx=>{const m=new THREE.MeshStandardMaterial({color:'#3a2a2a',emissive:'#000000',roughness:0.4});const b=new THREE.Mesh(geo('pklamp',()=>new THREE.SphereGeometry(0.2,12,8)),m);b.position.set(px+dx,y0+2.5,pz+0.05);G.add(b);return m;});
+  sign(['로켓 발사!','3 · 2 · 1 → 시속 80km'],gx+(px+0.0)/PKS,y0+3.75,gz+pz/PKS,Math.PI/2,1.8,{border:'#39b8ff',size:56});}
  // 산과 터널(땅속까지): 산 안쪽은 어두운 굴 + 등불, 입구에 돌 아치
- {const mc=[(-3.7-gx)*PKS,-1.0,(-45.7-gz)*PKS],mr=[5.8,8.0,6.4];const rock=mat('#9c8a76',{flatShading:true,roughness:0.95}),rock2=mat('#8a7a68',{flatShading:true,roughness:0.95}),grass=mat('#7fb86a',{flatShading:true,roughness:0.95});
+ const rock=mat('#9c8a76',{flatShading:true,roughness:0.95}),rock2=mat('#8a7a68',{flatShading:true,roughness:0.95}),grass=mat('#7fb86a',{flatShading:true,roughness:0.95});
+ const mountain=(cxl,czl,mr)=>{const [mx,mz]=D(cxl,czl),mc=[mx,-1.0,mz],ax=mr[0]/5.8,ay=mr[1]/8,az=mr[2]/6.4;
    const blob=(x,y,z,sx,sy,sz,m,d=1)=>{const o=new THREE.Mesh(new THREE.IcosahedronGeometry(1,d),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.y=x*0.7;o.castShadow=o.receiveShadow=true;G.add(o);return o;};
-   blob(mc[0],mc[1],mc[2],mr[0],mr[1],mr[2],rock,2);blob(mc[0]-2.6,0.2,mc[2]+3.2,3.6,4.6,3.4,rock2,1);blob(mc[0]+2.8,0.0,mc[2]-3.0,3.4,5.2,3.6,rock2,1);blob(mc[0]-1.0,4.9,mc[2]+0.6,3.4,2.0,3.6,grass,1);
-   blob(mc[0]+3.6,-0.3,mc[2]+3.4,2.6,3.2,2.4,rock,1);blob(mc[0]-3.8,-0.5,mc[2]-3.4,2.8,3.6,2.6,rock,1);
-   for(const [px,pz,s] of [[-1.2,-1.6,1],[0.8,-0.8,0.8],[-0.2,1.4,0.9],[1.6,1.0,0.7]]){const bx=mc[0]+px,bz=mc[2]+pz;cyl(0.12*s,0.15*s,0.9*s,'#8b5a3c',bx,6.2,bz,G,6);mesh(new THREE.ConeGeometry(0.95*s,1.6*s,8),'#3f9e66',bx,7.3,bz,G);}
+   blob(mc[0],mc[1],mc[2],mr[0],mr[1],mr[2],rock,2);blob(mc[0]-2.6*ax,0.2,mc[2]+3.2*az,3.6*ax,4.6*ay,3.4*az,rock2,1);blob(mc[0]+2.8*ax,0.0,mc[2]-3.0*az,3.4*ax,5.2*ay,3.6*az,rock2,1);blob(mc[0]-1.0*ax,4.9*ay,mc[2]+0.6*az,3.4*ax,2.0*ay,3.6*az,grass,1);
+   blob(mc[0]+3.6*ax,-0.3,mc[2]+3.4*az,2.6*ax,3.2*ay,2.4*az,rock,1);blob(mc[0]-3.8*ax,-0.5,mc[2]-3.4*az,2.8*ax,3.6*ay,2.6*az,rock,1);
+   for(const [px,pz,s] of [[-1.2,-1.6,1],[0.8,-0.8,0.8],[-0.2,1.4,0.9],[1.6,1.0,0.7]]){const bx=mc[0]+px*ax,bz=mc[2]+pz*az,by=6.2*ay;cyl(0.12*s,0.15*s,0.9*s,'#8b5a3c',bx,by,bz,G,6);mesh(new THREE.ConeGeometry(0.95*s,1.6*s,8),'#3f9e66',bx,by+1.1,bz,G);}
    const inside=(x,y,z)=>((x-mc[0])/mr[0])**2+((y-mc[1])/mr[1])**2+((z-mc[2])/mr[2])**2<0.93;
    const tp=[];let i0=-1,i1=-1;const ins=i=>inside(Fp[i*3],Fp[i*3+1]+0.6,Fp[i*3+2]);for(let i=0;i<NS;i++)if(Ff[i]===3&&ins(i)){if(i0<0)i0=i;i1=i;}
-   if(i0>=0){while(i0>0&&ins(i0-1))i0--;while(i1<NS-1&&ins(i1+1))i1++;i0=Math.max(0,i0-3);i1=Math.min(NS-1,i1+3);}
-   if(i0>=0){for(let i=i0;i<=i1;i+=2){C.frame(i*ST,q0,T0,U0);tp.push(q0.clone().addScaledVector(U0,0.55));}
-     const tm=new THREE.MeshStandardMaterial({color:'#4a403a',roughness:1,side:THREE.BackSide});const tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tp),tp.length*2,1.95,12,false),tm);G.add(tube);
-     const lamp=mat('#ffe9a8',{emissive:'#ffcf6e',emissiveIntensity:1.6});for(let k=2;k<tp.length-2;k+=5){const a=tp[k];pkEll(G,0.12,0.12,0.12,lamp,a.x,a.y+1.75,a.z);}
-     for(const [ii,dir] of [[i0,1],[i1,-1]]){C.frame(ii*ST,q0,T0,U0);const ar=new THREE.Mesh(new THREE.TorusGeometry(2.05,0.38,8,18,Math.PI),mat('#b9a58c',{flatShading:true}));ar.position.copy(q0).addScaledVector(U0,0.55);
-       _fa.copy(T0);_fa.y=0;_fa.normalize();ar.rotation.y=Math.atan2(_fa.x,_fa.z);ar.castShadow=true;G.add(ar);boxM(4.6,0.5,0.4,'#b9a58c',ar.position.x,ar.position.y+2.15,ar.position.z,G).rotation.y=ar.rotation.y;}}
-   block(-6.4,-0.5,-49.5,-41.7,9);}
+   if(i0<0)return;while(i0>0&&ins(i0-1))i0--;while(i1<NS-1&&ins(i1+1))i1++;i0=Math.max(0,i0-3);i1=Math.min(NS-1,i1+3);
+   for(let i=i0;i<=i1;i+=2){C.frame(i*ST,q0,T0,U0);tp.push(q0.clone().addScaledVector(U0,0.55));}
+   const tm=new THREE.MeshStandardMaterial({color:'#4a403a',roughness:1,side:THREE.BackSide});const tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tp),tp.length*2,1.95,12,false),tm);G.add(tube);
+   const lamp=mat('#ffe9a8',{emissive:'#ffcf6e',emissiveIntensity:1.6});for(let k=2;k<tp.length-2;k+=5){const a=tp[k];pkEll(G,0.12,0.12,0.12,lamp,a.x,a.y+1.75,a.z);}
+   for(const ii of [i0,i1]){C.frame(ii*ST,q0,T0,U0);const ar=new THREE.Mesh(new THREE.TorusGeometry(2.05,0.38,8,18,Math.PI),mat('#b9a58c',{flatShading:true}));ar.position.copy(q0).addScaledVector(U0,0.55);
+     _fa.copy(T0);_fa.y=0;_fa.normalize();ar.rotation.y=Math.atan2(_fa.x,_fa.z);ar.castShadow=true;G.add(ar);boxM(4.6,0.5,0.4,'#b9a58c',ar.position.x,ar.position.y+2.15,ar.position.z,G).rotation.y=ar.rotation.y;}};
+ mountain(-3.7,-45.7,[5.8,8.0,6.4]);block(-6.4,-0.5,-49.5,-41.7,9);
+ mountain(43.9,-18.2,[5.4,6.8,4.7]);block(41.0,47,-20.8,-15.6,9);
  // 정거장(그대로)
  boxM(13.5,0.6,1.8,'#e9dcc4',-3,0.3,6.6,G);boxM(7.55,0.55,0.1,'#ff8fb1',-5.98,0.88,7.45,G);boxM(3.55,0.55,0.1,'#ff8fb1',1.98,0.88,7.45,G);boxM(2.4,0.3,0.7,'#e9dcc4',-1.0,0.15,7.85,G);
  for(const x of [-9.4,-3,3.4])cyl(0.12,0.12,3.2,'#ffffff',x,1.6,6.9,G,8);const rf=boxM(14.2,0.2,2.8,'#ff5f6d',-3,3.25,6.3,G);rf.rotation.x=-0.08;for(let k=0;k<14;k++)boxM(1.0,0.35,0.06,k%2?'#ffffff':'#ff5f6d',-9.5+k*1.0,3.0,7.72,G);
@@ -3028,16 +3053,33 @@ const M_GIR=pkTexMat('gir',TX_GIRAFFE),M_ZEB=pkTexMat('zeb',TX_ZEBRA),M_ZEBH=pkT
    for(const sx of [-0.72,0.72])for(const z of [-0.65,0.65]){const w=cyl(0.15,0.15,0.12,'#2b2a33',sx,0.2,z,g,10);w.rotation.z=Math.PI/2;}
    for(const z of [0.25,-0.55])for(const x of [-0.3,0.3])tc.seats.push(pkSeat(g,x,0.66,z,0));C.parts.push(g);}
  C.cars.push(tc);
- // 속도: 체인 오르막은 천천히, 그다음은 꼭대기 높이에서 떨어진 만큼(마찰로 조금씩 줄어듦)
- let sTop=0;for(let i=0;i<NS;i++)if(Ff[i]===2)sTop=i*ST;const HC=18.6;C.top=HC;
- const vfn=(c,dt)=>{const s=((c.s%P.L)+P.L)%P.L,i=Math.floor(s/ST)%NS;if(Ff[i]===2)return 4.0;if(Ff[i]===4)return 2.2;
-   const prog=((s-sTop)%P.L+P.L)%P.L/P.L,h=Fy[i];return Math.max(3.5,Math.sqrt(Math.max(0,2*11*(HC-h)*(1-0.26*prog))+6));};
- const _cp=new THREE.Vector3(),_ct=new THREE.Vector3(),_cu=new THREE.Vector3();
- C.tick=(C,dt)=>{const c=C.cars[0];pkCarMove(C,c,dt,vfn);for(let k=0;k<4;k++){const g=C.parts[k];C.frame(c.s-k*2.3,_cp,_ct,_cu);g.position.copy(_cp);orient(g,_ct,_cu);}};
+ // 속도: 체인 오르막은 천천히 → 꼭대기(26m)에서 떨어진 만큼(최고 시속 80km) → 발사대에서 멈춰 3·2·1 → 2초 안에 시속 80km 발사 → 탑햇
+ let sTop=0,sHold=0;for(let i=0;i<NS;i++){if(Ff[i]===2)sTop=i*ST;if(Ff[i]===5)sHold=i*ST;}
+ const HC=26.0,VMAX=22.25,HL=3.0+VMAX*VMAX/22;C.top=HC;C.vmax=VMAX;
+ const eng=(H,h,prog)=>Math.min(VMAX,Math.max(3.5,Math.sqrt(Math.max(0,2*11*(H-h)*(1-0.26*prog))+6)));
+ const vfn=(c,dt)=>{const s=((c.s%P.L)+P.L)%P.L,i=Math.floor(s/ST)%NS,f=Ff[i];C.vk=7;
+   if(f===4){c.lch=false;c.lt=null;return 2.2;}if(f===2)return 4.6;
+   if(!c.lch&&s>sTop&&s<=sHold+0.6){const d=sHold-s;
+     if(c.lt!=null||d<=0.3){if(c.lt==null){c.lt=3.6;c.v=0;}c.lt-=dt;if(c.lt<=0){c.lch=true;c.lt=null;}return 0;}
+     let v=eng(HC,Fy[i],(s-sTop)/P.L);if(d<30)v=Math.min(v,0.9+d*0.75);return v;}
+   if(c.lch&&(f===5||f===6)){C.vk=2.2;return VMAX;}
+   return s>sHold?eng(HL,Fy[i],(s-sHold)/P.L):eng(HC,Fy[i],(s-sTop)/P.L);};
+ const _cp=new THREE.Vector3(),_ct=new THREE.Vector3(),_cu=new THREE.Vector3();let lastN=-1;
+ const hud=(on,c)=>{let sp=document.getElementById('spdM'),cd=document.getElementById('cdFx');
+   if(!sp){sp=document.createElement('div');sp.id='spdM';document.body.appendChild(sp);cd=document.createElement('div');cd.id='cdFx';document.body.appendChild(cd);}
+   sp.classList.toggle('on',on);if(on){const kmh=Math.round(Math.abs(c.v)*3.6);sp.textContent=`시속 ${kmh}km`;sp.classList.toggle('hot',kmh>=60);}
+   const n=c.lt!=null?(c.lt>2.7?3:c.lt>1.8?2:c.lt>0.9?1:0):-1;const txt=on&&n>=0?(n?String(n):'발사!'):'';if(cd.textContent!==txt){cd.textContent=txt;cd.classList.toggle('on',!!txt);}};
+ C.tick=(C,dt)=>{const c=C.cars[0];pkCarMove(C,c,dt,vfn);for(let k=0;k<4;k++){const g=C.parts[k];C.frame(c.s-k*2.3,_cp,_ct,_cu);g.position.copy(_cp);orient(g,_ct,_cu);}
+   // 발사대 불빛: 빨강 하나씩 → 초록(발사) / 발사 코일은 발사 순간 밝게
+   const n=c.lt!=null?(c.lt>2.7?3:c.lt>1.8?2:c.lt>0.9?1:0):-1;
+   if(n!==lastN){lastN=n;C.lamps.forEach((m,j)=>{const lit=n===0||(n>0&&j<4-n);m.emissive.set(n===0?'#3dff7a':lit?'#ff3b3b':'#000000');m.color.set(n===0?'#3dff7a':lit?'#ff6b6b':'#3a2a2a');m.emissiveIntensity=lit?1.6:0;});
+     if(n>=0&&c.occ){const kids=c.occ.filter(u=>u&&u.state==='ride');if(kids.length){const u=pick(kids);say(u,n?`${n}!`:'발사~!!',0.9);}}}
+   const sf=((c.s%P.L)+P.L)%P.L,f=Ff[Math.floor(sf/ST)%NS];C.coilM.emissiveIntensity=c.lch&&(f===5||f===6)?2.6:(c.lt!=null?1.1:0.5);
+   const me=game.ctrl;hud(!!(me&&me.state==='ride'&&me.st&&me.st.pk==='seat'&&me.st.car===c),c);};
  C.tick(C,0);
- block(G.position.x-7.7,G.position.x+7.7,G.position.z-3.6,G.position.z+7.9/PKS,9);block(-4.8,1.2,-18.1,-16.3,9);pkDef(C);pkDone(G);
- sign(['패밀리 코스터','3세 이상 · 랜드 한 바퀴 · 루프!'],G.position.x-1.7,4.1,G.position.z+4.45,0,2.8,{border:'#ff5f6d',size:70});
- postSign(['패밀리 코스터','루프·터널 · 랜드 한 바퀴'],C.entry.x+1.4,C.entry.z+0.2,0,{border:'#ff5f6d'});PKZ.push([G.position.x,G.position.z,8.2,4.4,'패밀리 코스터']);}
+ block(G.position.x-7.7,G.position.x+7.7,G.position.z-3.6,G.position.z+7.9/PKS,9);block(-4.8,1.2,-18.1,-16.3,9);block(27.8,36.2,-18.4,-16.4,9);block(-21.6,-11.2,-18.3,-16.9,2);pkDef(C);pkDone(G);
+ sign(['패밀리 코스터','3세 이상 · 루프 2번 · 로켓 발사!'],G.position.x-1.7,4.1,G.position.z+4.45,0,2.8,{border:'#ff5f6d',size:70});
+ postSign(['패밀리 코스터','루프 2번·터널 2개·발사'],C.entry.x+1.4,C.entry.z+0.2,0,{border:'#ff5f6d'});PKZ.push([G.position.x,G.position.z,8.2,4.4,'패밀리 코스터']);}
 
 /* ---------- 8. 후룸라이드: U자 수로(높은 측벽)·나무껍질 통나무배·물보라 ---------- */
 {const C={id:'pkFlume',name:'후룸라이드',mode:'carrier',minAge:2,board:6,happy:22,drainPS:0.06,emptyDwell:5,brake:6,brakeK:0.6,gapMin:9,tip:'젖을 수도 있어요!',
@@ -3599,7 +3641,7 @@ function candidates(m){
 const PHYS=new Set(['slide','tramp','jungle','wave','floor','tube','cannon','swing','climb','zip','zipLong','bounce','bowling']);
 function rideActions(list,m){if(m.pos.y>0.3)return;for(const r of Object.values(RIDES)){const phys=PHYS.has(r.id);if((phys&&m.kid)||(r.avail&&!r.avail()))continue;if(r.wp&&!m.swim)continue;
   for(let i=0;i<r.cap;i++){if(i===r.helperSlot)continue;const e=r.center?r.center():r.entry(i),ed=dist(m.pos,e);if(ed>=(r.near||1.4)||r.users[i])continue;const verb=r.verb||(r.water?'하기':'타기');
-    if(!phys)list.push({p:6-ed*0.2,l:`${r.name} ${verb}`,f:()=>{if(r.users[i])return;if(m.carrying)drop(m);if(m.seat)standUp(m);r.users[i]=m;m.resRide={r,i};startRide(m);}});
+    if(!phys)list.push({p:6-ed*0.2,l:r.park?`${r.name} 혼자 ${verb}`:`${r.name} ${verb}`,f:()=>{if(r.users[i])return;if(m.carrying)drop(m);if(m.seat)standUp(m);r.users[i]=m;m.resRide={r,i};startRide(m);}});
     if(!m.kid){const k=kidsOf(me).filter(k=>!k.controlled&&(k.carriedBy===m||(!k.carriedBy&&['free','hold'].includes(k.state)))&&dist(k.pos,m.pos)<4.5&&(!r.wp||k.swim)).sort((x,y)=>(y.carriedBy===m)-(x.carriedBy===m))[0];const j=r.users.findIndex((u,jj)=>!u&&jj!==i);
       if(k&&j>=0&&rpFree(r.id))list.push({p:6.3-ed*0.2,l:`${J(k.name,'이랑','랑')} ${r.name} 같이 ${verb}`,f:()=>playTogether(m,k,r.id)});}
     break;}}}
@@ -3802,7 +3844,7 @@ function fpCam(p){const P=p.c.P,root=p.c.root.position,r=p.resRide&&p.resRide.r,
   if(a&&C.fpCenter){const gx=C.G.position.x,gz=C.G.position.z,ox=WX(gx)-gx,oz=WZ(gz)-gz;a.getWorldPosition(_fpT);_fpT.x+=ox;_fpT.z+=oz;const hh=_fpR.subVectors(_fpH,_fpT).dot(sU);
     a.parent.updateWorldMatrix(true,false);_fpH.set(0,a.position.y,a.position.z).applyMatrix4(a.parent.matrixWorld);_fpH.x+=ox;_fpH.z+=oz;_fpH.addScaledVector(sU,hh);}
   // 속도감: 빠를수록 시야가 넓어지고, 바람 줄무늬·흔들림
-  const spd=a&&p.st.car?Math.abs(p.st.car.v):0;FPV.spd+=(spd-FPV.spd)*0.15;const k=clamp((FPV.spd-6)/12,0,1);
+  const spd=a&&p.st.car?Math.abs(p.st.car.v):0;FPV.spd+=(spd-FPV.spd)*0.15;const k=clamp((FPV.spd-6)/15,0,1);
   const fov=68+k*24;if(Math.abs(camera.fov-fov)>0.05){camera.fov=fov;camera.updateProjectionMatrix();}
   if(k>0){const tt=performance.now()/1000,am=k*0.035*sc;_fpR.crossVectors(sF,sU);_fpH.addScaledVector(_fpR,Math.sin(tt*37)*am).addScaledVector(sU,Math.sin(tt*29+1.3)*am);}
   fpFx(k);
