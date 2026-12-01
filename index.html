@@ -334,6 +334,17 @@ body:not(.touch) .fm-fold{display:block;justify-self:start;padding:6px 14px;bord
 #rowPick{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);z-index:7;display:none;padding:8px 10px;border-radius:16px;background:rgba(255,255,255,.94);box-shadow:0 6px 20px rgba(0,0,0,.2);font:700 14px/1.3 system-ui,sans-serif;color:#3a2a20;text-align:center;max-width:94vw}
 #rowPick.on{display:block}#rowPick div{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:6px}
 #rowPick button{border:0;border-radius:999px;padding:7px 12px;background:#ffe3ea;color:#c2185b;font:800 14px system-ui,sans-serif;cursor:pointer}#rowPick button.cur{background:#ff5f8f;color:#fff}
+#rankPanel .rkTabs{display:flex;gap:6px;margin:8px 0}#rankPanel .rkTabs button{flex:1;border:0;border-radius:999px;padding:8px 10px;font:800 14px var(--body,system-ui);background:#ffe9d6;color:#b45309;cursor:pointer}#rankPanel .rkTabs button.on{background:#f59e0b;color:#fff}
+#rkMine{background:#fff;border-radius:14px;padding:8px 12px;margin:6px 0;font-size:14px;box-shadow:0 2px 0 rgba(0,0,0,.06)}#rkMine b{color:#ea580c}
+#rkList{list-style:none;margin:6px 0;padding:0;display:flex;flex-direction:column;gap:6px}
+#rkList li{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:4px 8px;background:#fff;border-radius:14px;padding:8px 10px;box-shadow:0 2px 0 rgba(0,0,0,.06)}
+#rkList li.me{background:#fff4d6;outline:3px solid #f59e0b}
+#rkList .rk{font:900 18px var(--body,system-ui);color:#94a3b8;text-align:center}#rkList li:nth-child(1) .rk{color:#f59e0b}#rkList li:nth-child(2) .rk{color:#94a3b8}#rkList li:nth-child(3) .rk{color:#c2763a}
+#rkList .nm{font-weight:800;font-size:15px}#rkList .nm em{font-style:normal;font-size:12px;background:#f59e0b;color:#fff;border-radius:999px;padding:1px 7px;margin-left:4px}
+#rkList .kd{grid-column:2;font-size:12px;color:#6b5560}#rkList .v{grid-row:1/3;grid-column:3;font:900 18px var(--body,system-ui);color:#ea580c}
+#rkList .bar{grid-column:2/4;height:7px;border-radius:9px;background:#f1e7dc;overflow:hidden}#rkList .bar i{display:block;height:100%;background:linear-gradient(90deg,#fbbf24,#f97316);border-radius:9px}
+#topbar .chip.rank{background:#fff4d6}
+@media (max-width:640px){#topbar .chip.rank{padding-left:10px;padding-right:10px;position:fixed;left:10px;top:104px}#topbar .chip.rank .rkLong{display:none}}
 </style>
 </head>
 <body>
@@ -349,6 +360,7 @@ body:not(.touch) .fm-fold{display:block;justify-self:start;padding:6px 14px;bord
   <button class="chip net" id="bNet" aria-label="같이 노는 가족"><i class="ndot"></i><span id="netN">연결 중</span></button>
   <button class="chip" id="bHold">아이 손잡기</button> <button class="chip" id="bMore" aria-expanded="false">메뉴</button>
   <button class="chip" id="bFam">가족·꾸미기</button>
+  <button class="chip rank" id="bRank" aria-label="아이 체력 랭킹">🏆 <span id="rkN">체력 랭킹</span></button>
   <button class="chip home" id="bHome">집에 가자</button>
 </div>
 <div id="toast" class="hud" role="status" aria-live="polite"></div>
@@ -390,6 +402,14 @@ body:not(.touch) .fm-fold{display:block;justify-self:start;padding:6px 14px;bord
   <p class="small">말 걸기는 오른쪽 아래 <b>💬 말하기</b>(PC는 Enter)로 해요. 내 말풍선은 같은 지점 가족 모두에게 보여요.</p>
   <input id="netLink" class="hidden" readonly aria-label="초대 링크">
   <div class="btns"><button class="ghost" id="netPriv">우리끼리 방 만들기</button><button class="ghost" id="netInvite">친구 가족 초대</button><button class="big" data-close>닫기</button></div>
+</div>
+<div id="rankPanel" class="hud panel hidden" role="dialog" aria-label="아이 체력 랭킹">
+  <div class="ckhead"><h2>🏃 아이 체력 랭킹</h2><span class="small" id="rkWhere"></span></div>
+  <p class="small">아이들이 오늘 뛰어놀면서 쓴 체력을 모두 더한 값이에요. 많이 놀수록 올라가요! (아이 한 명이 다 쓰면 100%)</p>
+  <div class="rkTabs"><button id="rkT1" class="on">지금 이 지점</button><button id="rkT2">오늘 전체 TOP 10</button></div>
+  <div id="rkMine"></div>
+  <ol id="rkList"></ol>
+  <div class="btns"><button class="big" data-close>닫기</button></div>
 </div>
 <div id="phone" class="hud hidden" aria-hidden="true"></div>
 
@@ -4187,12 +4207,46 @@ function toggleHold(){const m=game.ctrl;if(!m||m.kid||!game.inside){toast(m&&m.k
   if(held.length){if(inPool(m.pos)||held.some(k=>k.swim&&k.wet)){toast('물에 젖은 아이는 타월로 닦고 옷 갈아입힌 뒤 풀어 줘요',true);return;}for(const k of held){k.holdTo=null;k.state='free';k.actT=0;say(k,'놀러 간다~!',1.4);}toast('아이들을 풀어 줬어요',true);}else gatherKids(m);holdChip();}
 function holdChip(){const m=game.ctrl,b=$('#bHold');if(!b)return;const on=m&&!m.kid&&heldKids(m).length;b.textContent=on?'손 놓기 '+heldKids(m).length:'아이 손잡기';b.classList.toggle('on',!!on);}
 const GRADES=[[85,'완벽한 주말'],[70,'꽤 괜찮은 주말'],[50,'버텨 낸 주말'],[0,'다음엔 커피부터']];
+/* ---------- 아이 체력 랭킹: 아이들이 뛰어놀며 쓴 체력(%)을 가족별로 더해 지점 안·오늘 전체 순위 ---------- */
+const RK={tab:1,last:0,ms:0,top:null,topAt:0,sent:false};
+const kstDay=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+function burnTick(){for(const m of all){if(!m.kid||!m.fam)continue;const mine=m.fam.mine;if(mine&&(!game.started||game.ended)){m._ps=m.stamina;continue;}
+  const d=(m._ps??m.stamina)-m.stamina;if(d>0&&d<25){m.fam.burn=(m.fam.burn||0)+d;m.burn=(m.burn||0)+d;}m._ps=m.stamina;}
+  if(game.started&&!game.ended){const b=me.burn||0,ms=Math.floor(b/50);if(ms>RK.ms){RK.ms=ms;const r=rkRows(),i=r.findIndex(x=>x.mine)+1;toast(`🏃 우리 아이들이 체력 ${ms*50}%를 썼어요! 지금 이 지점 ${i}위 / ${r.length}가족`,true);}}}
+const myFamName=()=>(NET.status==='on'&&FAMN[NET.nameIdx])?FAMN[NET.nameIdx]:'우리 가족';
+function rkRows(){const R=[{name:myFamName(),mine:true,burn:me.burn||0,kids:kidsOf(me).map(k=>`${k.name} ${k.age|0}살`).join('·')}];
+  for(const F of NET.fams.values())if(F.info&&F.burn!=null){const K=F.info.mem.filter(m=>ROLE[m.r]&&ROLE[m.r].kid);if(K.length)R.push({name:famLabel(F),burn:F.burn,kids:'아이 '+K.map(k=>k.a+'살').join('·'),real:true});}
+  for(const f of fams)if(!f.mine&&f.npc){const K=f.members.filter(m=>m.kid);if(K.length)R.push({name:f.name,burn:f.burn||0,kids:'아이 '+K.map(k=>(k.age|0)+'살').join('·')});}
+  R.sort((a,b)=>b.burn-a.burn);return R;}
+const rkLi=(r,i,max)=>`<li class="${r.mine?'me':''}"><span class="rk">${i+1}</span><span class="nm">${esc(r.name)}${r.mine?'<em>우리</em>':''}</span><b class="v">${Math.round(r.burn)}%</b><span class="kd">${esc(r.kids||'')}${r.min?` · ${r.min}분`:''}${r.br?` · ${esc(r.br)}`:''}</span><span class="bar"><i style="width:${Math.max(3,Math.min(100,r.burn/Math.max(1,max)*100)).toFixed(0)}%"></i></span></li>`;
+function esc(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function renderRank(){const T1=RK.tab===1;$('#rkT1').classList.toggle('on',T1);$('#rkT2').classList.toggle('on',!T1);$('#rkWhere').textContent=T1?branchLabel():kstDay()+' · 오늘';
+  const mineK=kidsOf(me).map(k=>`${k.name} <b>${Math.round(k.burn||0)}%</b>`).join(' · ');
+  if(T1){const R=rkRows(),i=R.findIndex(x=>x.mine)+1,max=R[0]?R[0].burn:1;$('#rkMine').innerHTML=`우리 아이들 <b>${Math.round(me.burn||0)}%</b> · 지금 <b>${i}위</b> / ${R.length}가족<br><span class="small">${mineK}</span>`;$('#rkList').innerHTML=R.slice(0,12).map((r,j)=>rkLi(r,j,max)).join('');return;}
+  $('#rkMine').innerHTML=`집에 갈 때 우리 기록이 오늘 전체 랭킹에 올라가요 · 지금 <b>${Math.round(me.burn||0)}%</b>`;
+  if(!RK.top||performance.now()-RK.topAt>20000){$('#rkList').innerHTML='<li><span class="rk">…</span><span class="nm">불러오는 중</span></li>';rkFetch().then(()=>{if(RK.tab===2&&!$('#rankPanel').classList.contains('hidden'))renderRank();});return;}
+  if(!RK.top.length){$('#rkList').innerHTML='<li><span class="rk">🥇</span><span class="nm">오늘 첫 기록의 주인공이 되어 보세요!</span></li>';return;}
+  const max=RK.top[0].burn;$('#rkList').innerHTML=RK.top.map((r,j)=>rkLi({name:r.fam,burn:r.burn,kids:r.kids,min:r.minutes,br:r.branch,mine:r.id&&r.id===RK.myId},j,max)).join('');}
+async function rkFetch(){RK.topAt=performance.now();try{const r=await fetch(`${SB_CFG.url}/rest/v1/kc_stamina_rank?select=id,fam,kids,burn,minutes,branch&day=eq.${kstDay()}&order=burn.desc&limit=10`,{headers:{apikey:SB_CFG.key,Authorization:'Bearer '+SB_CFG.key}});RK.top=r.ok?await r.json():[];}catch(e){RK.top=[];}}
+async function rkSubmit(){if(RK.sent)return null;RK.sent=true;const burn=Math.round(me.burn||0);if(burn<1)return null;
+  const body={day:kstDay(),fam:myFamName().slice(0,20),kids:kidsOf(me).map(k=>`${k.age|0}살`).join('·').slice(0,60),burn,minutes:Math.min(600,Math.round(game.t/60)),branch:branchLabel().slice(0,20)};
+  try{const r=await fetch(`${SB_CFG.url}/rest/v1/kc_stamina_rank`,{method:'POST',headers:{apikey:SB_CFG.key,Authorization:'Bearer '+SB_CFG.key,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify(body)});
+    if(r.ok){const j=await r.json();RK.myId=j[0]&&j[0].id;}
+    const q=await fetch(`${SB_CFG.url}/rest/v1/kc_stamina_rank?select=id&day=eq.${kstDay()}&burn=gt.${burn}`,{headers:{apikey:SB_CFG.key,Authorization:'Bearer '+SB_CFG.key,Prefer:'count=exact',Range:'0-0'}});
+    const cr=q.headers.get('content-range')||'';const n=parseInt(cr.split('/')[1]);RK.top=null;return isNaN(n)?null:n+1;}catch(e){return null;}}
+$('#bRank').onclick=()=>{if($('#rankPanel').classList.contains('hidden')){closePanels();closeTalk();RK.tab=1;renderRank();$('#rankPanel').classList.remove('hidden');}else closePanels();};
+$('#rkT1').onclick=()=>{RK.tab=1;renderRank();};$('#rkT2').onclick=()=>{RK.tab=2;renderRank();};
+function rankHud(){const n=$('#rkN');if(!n)return;const now=performance.now();if(now-RK.last<1000)return;RK.last=now;
+  if(!game.started){n.textContent='체력 랭킹';return;}const R=rkRows(),i=R.findIndex(x=>x.mine)+1;n.innerHTML=`<span class="rkLong">체력 ${Math.round(me.burn||0)}% · </span>${i}위`;
+  if(!$('#rankPanel').classList.contains('hidden')&&RK.tab===1)renderRank();}
 function endGame(){game.ended=true;closePanels();closeChat();closeTalk();netLeave();document.body.classList.add('pre');
   const kids=kidsOf(me),ads=adultsOf(me);const kh=kids.reduce((a,k)=>a+k.happy,0)/Math.max(1,kids.length),as=ads.length?ads.reduce((a,k)=>a+k.stamina,0)/ads.length:50;
   const st=game.stats;const score=Math.round(clamp(kh*0.6+as*0.4+Math.min(10,st.solved),0,100));const grade=GRADES.find(g=>score>=g[0])[1];
   $('#dScore').textContent=score;$('#dGrade').textContent=grade;
   const rows=[['이용권',HOURN[game.hours]+' · 팔찌 '+game.bandNo],['이용 시간',fmtClock(game.t)],['입장료·양말(가상)',won(st.paid)],['아이들이 탄 놀이기구',st.rides+'번'],['물놀이',st.water+'번'],['해결한 보채기',st.solved+'번'],['안아 준 횟수',st.hugs+'번'],['같이 논 횟수',st.play+'번'],['지켜보기·사진',st.watch+'번 · '+st.photos+'장'],['사 준 간식·뽑기',st.bought+'번'],['아이들이 번 코인',st.earned+'개'],['"안 갈래!" 버티기',st.refuse+'번'],['정글짐 챌린지',st.chalBest!=null?st.chalBest.toFixed(1)+'초':'도전 안 함'],['미끄럼틀·공 대포',st.slides+'번 · 명중 '+st.hits+'/'+st.shots],['빔 바닥 물고기 · 까꿍',st.fish+'마리 · '+st.peek+'번'],['같이 탄 놀이기구',st.together+'번'],['클라이밍 꼭대기',st.climbs+'번'],['볼링',st.bowls+'번 · 스트라이크 '+st.strikes],['가족사진',st.familyPhotos+'장'],['기저귀·맘마·화장실',st.diapers+' · '+st.feeds+' · '+st.potty+'번'],['같이 샤워',st.showers+'번'],['요리교실 쿠키',st.cookies+'개'],['키즈 닌자 챌린지',st.ninja+'번'+(store.get('kc_ninja_best',null)!=null?' · 최고 '+store.get('kc_ninja_best',0).toFixed(1)+'초':'')],['꼬마기차 · 소극장 공연',st.trains+'바퀴 · '+st.shows+'번'],['카페 주문 · 가족 식사',st.orders+'번 · '+st.familyMeals+'번'],['인형뽑기 · 두더지 최고점',st.plush+'/'+st.claws+' 성공 · '+st.moleBest+'점'],['아빠 게임 (농구 · 벽돌깨기 최고)',st.hoopBest+'점 · '+st.brickBest+'점'],['아빠 PC방',st.pcGames+'번 접속'],['꼬마 손세차',st.washes+'대 반짝반짝'],['엄빠 무제한 커피',st.coffees+'잔 · 0원'],['엄빠랑 역할놀이',st.roleplay+'번'],['워터파크 슬라이드·유수풀',st.wpark+'번 · 물벼락 '+st.buckets+'번'],['키즈카페인 드라이브',st.drives+'바퀴 · '+(st.license?'운전면허 합격':st.drives?'신호 위반 '+st.viol+'번':'아직')],['아이들 신남',Math.round(kh)+'%'],['부모 남은 체력',Math.round(as)+'%']];
+  rows.splice(2,0,['아이들이 쓴 체력',Math.round(me.burn||0)+'% ('+kids.map(k=>k.name+' '+Math.round(k.burn||0)+'%').join(' · ')+')']);
   $('#dList').innerHTML=rows.map(r=>'<li><span>'+r[0]+'</span><b>'+r[1]+'</b></li>').join('');
+  rkSubmit().then(n=>{const el=$('#dRank');if(!el)return;const p=document.createElement('p');p.className='small';p.innerHTML=n?`🏃 오늘 전체 아이 체력 랭킹 <b>${n}위</b> (${Math.round(me.burn||0)}%) — 메뉴의 🏆 체력 랭킹에서 TOP 10을 볼 수 있어요`:`🏃 아이들이 쓴 체력 ${Math.round(me.burn||0)}%`;el.prepend(p);});
   const d=new Date();const rec={s:score,g:grade,d:(d.getMonth()+1)+'/'+d.getDate()};const rk=store.get('shimnol_rank',[]);rk.push(rec);rk.sort((a,b)=>b.s-a.s);const top=rk.slice(0,5);store.set('shimnol_rank',top);
   $('#dRank').innerHTML='<b>이 기기 최고 기록</b><ol>'+top.map(r=>'<li>'+r.s+'점 · '+r.g+' · '+r.d+'</li>').join('')+'</ol>';
   $('#dCopy').onclick=async()=>{const txt=`키즈카페인 가족 일기 — ${score}점 (${grade})\n`+rows.map(r=>`${r[0]}: ${r[1]}`).join('\n');try{await navigator.clipboard.writeText(txt);toast('복사했어요',true);}catch(e){toast('복사가 막혀 있어요',true);}};
@@ -4349,7 +4403,7 @@ $('#bMore').onclick=()=>{const t=$('#topbar'),o=t.classList.toggle('open');$('#b
 for(const id of ['#bFam','#bHome','#bNet'])$(id).addEventListener('click',()=>{$('#topbar').classList.remove('open');$('#bMore').textContent='메뉴';$('#bMore').setAttribute('aria-expanded','false');});
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closePanels);
 function anyPanel(){return ['#menu','#care','#mole','#brick','#pc','#famPanel','#diary','#ck','#netPanel'].some(s=>!$(s).classList.contains('hidden'));}
-function closePanels(){['#menu','#care','#mole','#brick','#pc','#famPanel','#ck','#netPanel'].forEach(s=>$(s).classList.add('hidden'));}
+function closePanels(){['#menu','#care','#mole','#brick','#pc','#famPanel','#ck','#netPanel','#rankPanel'].forEach(s=>$(s).classList.add('hidden'));}
 
 /* ---------- HUD ---------- */
 const famEl=$('#fam');if(store.get('kc_famc',true))document.body.classList.add('famc');
@@ -4758,7 +4812,7 @@ function renderWorld(){if(!WARP.on){renderer.render(scene,camera);return;}if(!wa
   scene.matrixWorldAutoUpdate=false;fpM(6);warpApply();fpM(7);renderer.render(scene,camera);warpUndoAll();scene.matrixWorldAutoUpdate=true;}
 /* ---------- 메인 루프 ---------- */
 function step(dt){
-  if(game.checked&&!game.ended)game.t+=dt;pkTick(dt);pkvTick(dt,game.t);
+  if(game.checked&&!game.ended)game.t+=dt;pkTick(dt);pkvTick(dt,game.t);burnTick();
   const p=game.ctrl;
   const inCare=m=>game.care&&(game.care.a===m||game.care.kids.includes(m));
   if(!game.ended&&p&&!(game.photo&&game.photo.who.includes(p))&&!inCare(p)&&!(game.claw&&game.claw.m===p)&&!(MOLE.on&&MOLE.who===p)&&!(game.hoop&&game.hoop.m===p)&&!(BR.on&&BR.who===p))updatePlayer(p,dt);
@@ -4787,7 +4841,7 @@ function frame(now){if(paceSkip(now)){requestAnimationFrame(frame);return;}const
   step(dt);fpM(1);netTick(dt);fpM(2);
   for(const m of all)syncMesh(m,dt,t);for(const s of staffs)if(!(s.pkv&&(PKV.hide||s.far)))syncMesh(s,dt,t);fpM(3);remoteSync(dt,t);crowdSync(dt,t);fpM(4);
   animWorld(t,dt);fpM(5);updateCamera(dt);cbTick();kuTick();prewarmTick();renderWorld();fpM(8);placeLabels();crowdLabels(dt);fpM(9);pvTick(dt,t);moleTick(dt);brickTick(dt);
-  hudT-=dt;if(hudT<=0){hudT=0.2;updateHUD();refreshActs();clockTick();fpHud();pkRowUI();}
+  hudT-=dt;if(hudT<=0){hudT=0.2;updateHUD();refreshActs();clockTick();fpHud();pkRowUI();rankHud();}
   if(game.chal&&!game.chal.done){const c=game.chal;$('#chal').textContent=`정글짐 챌린지 ${(game.t-c.t0).toFixed(1)}초`+(c.top?' · 꼭대기 통과':'')+(c.racer?` · ${c.racer.name} ${c.kidT!=null?c.kidT.toFixed(1)+'초 도착':'달리는 중'}`:'');}
   toastTick(dt);phoneTick(dt);paceEnd(fms,performance.now()-_ws);
   // 동물·목마 조각 만들기: 이번 프레임에 남은 여유 시간만큼만(끊김 방지)
@@ -4839,6 +4893,7 @@ function netSend(now){const T=NET.T;if(!T||NET.status!=='on'||game.ended)return;
   const gap=NET.mode==='sb'?Math.max(base,Math.min(15000,N*N*1000/60)):base;  // Supabase 무료 한도(초당 100건)를 넘지 않게 사람이 많으면 천천히
   if(now-NET.lastSend<gap)return;
   const core={v:1,iv:NET.iv,c:Math.max(0,me.members.indexOf(game.ctrl)),g:game.inside?1:0,m:encMine()};
+  core.bn=Math.round(me.burn||0);
   if(NET.chat&&now-NET.chatAt<9000)core.ch=NET.chat;
   const js=JSON.stringify(core),infoDue=T.infoMode==='always'||NET.needInfo||(T.infoMode==='periodic'&&now-NET.lastInfo>6000);
   if(js===NET.lastJS&&!infoDue&&now-NET.lastSend<Math.max(2500,gap))return;
@@ -4884,7 +4939,7 @@ function takeChat(F,k,ch,now){if(!Array.isArray(ch)||!Number.isInteger(ch[0])||c
   if(!txt||chatBad(txt)||chatPriv(txt)||!fresh||!near||NET.mute.has(k))return;
   const m=F.shown&&!F.stale&&F.members[who]&&F.members[who].seen?F.members[who]:null;if(m){m.chatTxt=txt;m.bub=txt;m.bubT=6;m._rb=txt;}else{F.fbub=txt;F.fbubT=6;F.fbubJ=who;}
   chatLog(`${famLabel(F)} ${ROLE[F.info.mem[who].r].l}`,txt,false);}
-function onNetMsg(k,p){if(!p||typeof p!=='object'||p.v!==1||!Array.isArray(p.m)||p.m.length>8)return;const now=performance.now(),F=famFor(k);F.heard=now;
+function onNetMsg(k,p){if(!p||typeof p!=='object'||p.v!==1||!Array.isArray(p.m)||p.m.length>8)return;const now=performance.now(),F=famFor(k);F.heard=now;if(typeof p.bn==='number'&&p.bn>=0&&p.bn<3000)F.burn=p.bn;
   if(p.i)onNetInfo(k,p.i);
   if(!F.info||p.m.length!==F.info.mem.length)return;
   const ms=p.m.map(decM);if(ms.some(x=>!x))return;const c=clamp(Math.round(nn(p.c)),0,ms.length-1);if(c!==F.ctrl){F.ctrl=c;if(F.shown)tagRemote(F);}F.inside=p.g===1?1:0;
