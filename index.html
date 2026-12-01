@@ -329,7 +329,7 @@ body:not(.touch) .fm-fold{display:block;justify-self:start;padding:6px 14px;bord
 #spdM.on{display:block}#spdM.hot{background:rgba(255,70,90,.85)}
 #cdFx{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%) scale(.6);z-index:6;pointer-events:none;opacity:0;color:#fff;font:900 120px/1 system-ui,sans-serif;text-shadow:0 6px 0 #ff5f6d,0 10px 30px rgba(0,0,0,.45);transition:transform .18s,opacity .18s}
 #cdFx.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
-#cdFx.sm{font-size:68px}
+#cdFx.sm{font-size:min(68px,12vw);white-space:nowrap}
 #rowPick{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);z-index:7;display:none;padding:8px 10px;border-radius:16px;background:rgba(255,255,255,.94);box-shadow:0 6px 20px rgba(0,0,0,.2);font:700 14px/1.3 system-ui,sans-serif;color:#3a2a20;text-align:center;max-width:94vw}
 #rowPick.on{display:block}#rowPick div{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:6px}
 #rowPick button{border:0;border-radius:999px;padding:7px 12px;background:#ffe3ea;color:#c2185b;font:800 14px system-ui,sans-serif;cursor:pointer}#rowPick button.cur{background:#ff5f8f;color:#fff}
