@@ -1131,9 +1131,9 @@ const floorCv=document.createElement('canvas');floorCv.width=floorCv.height=256;
  tube(off(0,T.y-0.14),0.13,'#ffd23f');tube(off(0.2,T.y+0.02),0.03,'#9a9aa6');tube(off(-0.2,T.y+0.02),0.03,'#9a9aa6');tube(off(0.4,T.y+0.32),0.025,'#ff8fb1');tube(off(-0.4,T.y+0.32),0.025,'#ff8fb1');
  for(let d=0;d<T.L;d+=0.5){const u=d/T.L,q=TCURVE.getPointAt(u),t=TCURVE.getTangentAt(u);const sl=boxM(0.55,0.04,0.1,'#c98f63',q.x,T.y-0.02,q.z);sl.rotation.y=Math.atan2(t.x,t.z);sl.castShadow=false;}
  for(let d=1.4;d<T.L;d+=3.0){const q=TCURVE.getPointAt(d/T.L);if(q.x>10.6&&q.z>-1.3)continue;cyl(0.11,0.14,T.y-0.15,'#3fa7ff',q.x,(T.y-0.15)/2,q.z);block(q.x-0.15,q.x+0.15,q.z-0.15,q.z+0.15,9);}
- // 기차역(플랫폼·지붕·계단)
+ // 기차역(플랫폼·계단) — 지붕은 어른 머리가 뚫고 나와서 없앰
  const S=TPLAT;boxM(S.x1-S.x0,0.16,S.z1-S.z0,'#fff1de',(S.x0+S.x1)/2,S.y-0.08,(S.z0+S.z1)/2);for(const [x,z] of [[S.x0+0.1,S.z0+0.1],[S.x1-0.1,S.z0+0.1],[S.x0+0.1,S.z1-0.1],[S.x1-0.1,S.z1-0.1]])cyl(0.08,0.08,S.y,'#3fa7ff',x,S.y/2,z);
- for(const [x,z] of [[S.x1-0.05,S.z0+0.1],[S.x1-0.05,S.z1-0.1],[S.x0+0.05,S.z0+0.1]])cyl(0.05,0.05,1.25,'#ff5f6d',x,S.y+0.62,z);boxM(1.25,0.1,3.3,'#ff5f6d',12.0,S.y+1.3,0.8);
+ for(const [x,z] of [[S.x1-0.05,S.z0+0.1],[S.x1-0.05,S.z1-0.1],[S.x0+0.05,S.z0+0.1]])cyl(0.05,0.05,1.25,'#ff5f6d',x,S.y+0.62,z);
  boxM(0.04,0.5,S.z1-S.z0,'#ffd23f',S.x1-0.05,S.y+0.25,(S.z0+S.z1)/2);boxM(S.x1-S.x0,0.5,0.04,'#ffd23f',(S.x0+S.x1)/2,S.y+0.25,S.z0+0.02);
  sign(['꼬마기차 역','볼풀 한 바퀴 칙칙폭폭'],11.95,S.y+1.75,2.35,0,1.7,{border:'#ff5f6d'});
  for(let i=0;i<9;i++){const y=S.y-(i+1)*S.y/9,z=S.z1+0.1+i*0.2;boxM(0.7,0.08,0.22,i%2?'#ffd23f':'#ffffff',11.95,y+0.04,z);}
@@ -4117,6 +4117,7 @@ function moveDirOf(ix,iz){const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw),rx=-
 function updatePlayer(m,dt){
   let ix=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)+joy.x;
   let iz=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0)-joy.y;
+  if(m.stunT>0){m.stunT-=dt;ix=iz=0;}  // 부딪혀 튕겨 나가는 동안은 잠깐 조작이 안 먹힘
   const mag=Math.min(1,Math.hypot(ix,iz)),run=keys.has('shift'),md=moveDirOf(ix,iz);
   if(m.lockT>0)m.lockT-=dt;
   if(m.seat){if(mag>0.35&&!(m.lockT>0))standUp(m);else{m.pose=m.kid?'eat':poseFor(m.seat.type);return;}}
@@ -4811,6 +4812,34 @@ function renderWorld(){if(!WARP.on){renderer.render(scene,camera);return;}if(!wa
    const sc=sun.shadow.camera,hs=Math.round(clamp(cam.dist*2.6,22,34)/2)*2;if(sc.right!==hs){sc.left=-hs;sc.right=hs;sc.top=hs*0.82;sc.bottom=-hs*0.76;sc.updateProjectionMatrix();}}
   scene.matrixWorldAutoUpdate=false;fpM(6);warpApply();fpM(7);renderer.render(scene,camera);warpUndoAll();scene.matrixWorldAutoUpdate=true;}
 /* ---------- 메인 루프 ---------- */
+/* ---------- 사람끼리 충돌: 서로 뚫고 지나가지 않게 밀어내고, 세게 부딪히면 '팅' 튕겨 나감 ---------- */
+const BODY={g:new Map(),movers:[],stat:[]};
+const bodyR=m=>(m.kid?0.18:0.26)*(m.scale&&m.scale<0.8?0.85:1);
+const bodyOK=m=>m&&m.pos&&!m.seat&&!m.carriedBy&&m.state!=='ride'&&m.state!=='sleep'&&m.state!=='sleepCarried'&&!(m.c&&m.c.root&&!m.c.root.visible);
+const linked=(a,b)=>a.holdTo===b||b.holdTo===a||a.clingTo===b||b.clingTo===a||a.carrying===b||b.carrying===a||a.carriedBy===b||b.carriedBy===a;
+const BUMPK=['앗!','아야!','부딪혔다~','에구!','죄송해요~'],BUMPA=['어이쿠','앗 죄송해요','조심!','어이쿠야'];
+function bodyTick(dt){if(dt<=0)return;const G=BODY.g;G.clear();const M=BODY.movers;M.length=0;
+  const put=(m,mov)=>{const k=(Math.floor(m.pos.x)*73856093)^(Math.floor(m.pos.z)*19349663);let a=G.get(k);if(!a)G.set(k,a=[]);a.push(m);m._mv=mov;};
+  for(const m of all)if(bodyOK(m)){put(m,true);M.push(m);}
+  for(const s of staffs)if(s.pos&&!s.seat&&s.state!=='ride')put(s,false);
+  for(const r of NET.list)if(r.pos&&r.c&&r.c.root&&r.c.root.visible&&!r.seat&&r.state!=='ride')put(r,false);
+  const now=game.t;M.forEach((m,i)=>m._bi=i);
+  for(const a of M){const cx=Math.floor(a.pos.x),cz=Math.floor(a.pos.z);
+    for(let ix=-1;ix<=1;ix++)for(let iz=-1;iz<=1;iz++){const arr=G.get(((cx+ix)*73856093)^((cz+iz)*19349663));if(!arr)continue;
+      for(const b of arr){if(b===a||(b._mv&&b._bi<=a._bi))continue;if(Math.abs((a.pos.y||0)-(b.pos.y||0))>0.6||linked(a,b))continue;
+        let dx=a.pos.x-b.pos.x,dz=a.pos.z-b.pos.z;const rr=bodyR(a)+bodyR(b),d2=dx*dx+dz*dz;if(d2>=rr*rr)continue;
+        let d=Math.sqrt(d2);if(d<1e-4){const t=(a._bi*2.399+1.3)%6.28;dx=Math.cos(t);dz=Math.sin(t);d=1;}const nx=dx/d,nz=dz/d,pen=rr-Math.min(d,rr);
+        const ma=a.kid?1:2,mb=b.kid?1:2,wa=b._mv?mb/(ma+mb):1,wb=b._mv?ma/(ma+mb):0;
+        a.pos.x+=nx*pen*wa;a.pos.z+=nz*pen*wa;if(wb){b.pos.x-=nx*pen*wb;b.pos.z-=nz*pen*wb;}
+        // 다가오던 속도가 빠르면 튕겨 나감
+        const vax=(a.pos.x-(a._bx??a.pos.x))/dt,vaz=(a.pos.z-(a._bz??a.pos.z))/dt,vbx=b._mv?(b.pos.x-(b._bx??b.pos.x))/dt:0,vbz=b._mv?(b.pos.z-(b._bz??b.pos.z))/dt:0;
+        const close=-((vax-vbx)*nx+(vaz-vbz)*nz);
+        if(close>0.9&&now-(a._bt||-9)>0.6&&now-(b._bt||-9)>0.6){const I=Math.min(5.5,1.8+close*1.1);a._bt=b._bt=now;
+          a.kbx=(a.kbx||0)+nx*I*wa*1.4;a.kbz=(a.kbz||0)+nz*I*wa*1.4;if(wb){b.kbx=(b.kbx||0)-nx*I*wb*1.4;b.kbz=(b.kbz||0)-nz*I*wb*1.4;}
+          for(const m of [a,b])if(m._mv&&Math.random()<0.55&&(m.bubT||0)<0.2)say(m,pick(m.kid?BUMPK:BUMPA),1.1);
+          for(const m of [a,b])if(m._mv){m.bumpT=0.35;if(m===game.ctrl)m.stunT=0.32;else if(m.path&&m.path.length)m.waitT=Math.max(m.waitT||0,0.3);}}}}}
+  for(const m of M){if(m.kbx||m.kbz){m.pos.x+=m.kbx*dt;m.pos.z+=m.kbz*dt;const f=Math.exp(-7*dt);m.kbx*=f;m.kbz*=f;if(Math.abs(m.kbx)+Math.abs(m.kbz)<0.03)m.kbx=m.kbz=0;}
+    if(m._bx!=null&&(Math.abs(m.pos.x-m._bx)+Math.abs(m.pos.z-m._bz)>1e-5))resolve(m.pos,rad(m));m._bx=m.pos.x;m._bz=m.pos.z;if(m.bumpT>0)m.bumpT-=dt;}}
 function step(dt){
   if(game.checked&&!game.ended)game.t+=dt;pkTick(dt);pkvTick(dt,game.t);burnTick();
   const p=game.ctrl;
@@ -4821,6 +4850,7 @@ function step(dt){
   for(const m of [...all]){if((game.photo&&game.photo.who.includes(m))||inCare(m))continue;if(lu&&m.fam===me){lineupPose(m);continue;}if(m===p){if(!m.kid)adultRest(m,dt);continue;}
     if(m.kid)kidAI(m,dt);else{adultAI(m,dt);adultRest(m,dt);}
     if(!m.seat&&m.state!=='ride'&&!m.carriedBy)m.pos.y=(m.state==='hold'&&m.holdTo&&m.holdTo.pos.y>0.2)?platY(m.pos,m.holdTo.pos.y+0.1):0;}
+  bodyTick(dt);
   for(const m of all)if(m.carriedBy)placeCarried(m);
   for(const m of all)m.bubT-=dt;for(const s of staffs)s.bubT-=dt;}
 let last=performance.now(),hudT=0;
