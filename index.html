@@ -832,16 +832,14 @@ function pitPoint(){for(let i=0;i<30;i++){const p={x:rnd(1.6,9.4),z:rnd(-7.4,1.4
  for(let i=0;i<4;i++)for(let j=0;j<12;j++){if((i+j)%2)continue;fl(2.1,2.4,'#c4e9f8',23.2+i*2.2,-13.8+j*2.45,0.003);}
  fl(9.5,2.6,'#ffe6cf',5.65,13.7,0.004);}
 // 벽: 북·서는 높게(벽화), 남·동은 낮게(인형의 집처럼 카메라가 안을 본다)
-solid(-HX,10.5,-HZ-0.4,-HZ,4.6,'#fff1de',9);solid(12.3,EX,-HZ-0.4,-HZ,4.6,'#fff1de',9);solid(-HX-0.4,-HX,-HZ,HZ,2.8,'#fff1de',9);
+/* 북쪽 가벽 없앰: 키즈카페인과 키즈카페인 랜드를 한 공간으로 탁 트이게 */solid(-HX-0.4,-HX,-HZ,HZ,2.8,'#fff1de',9);
 solid(-HX,4,HZ,HZ+0.4,0.8,'#fff1de',9);solid(6,EX,HZ,HZ+0.4,0.8,'#fff1de',9);solid(EX,EX+0.4,-HZ,HZ,0.8,'#fff1de',9);
 block(-HX,EX,OUTZ,OUTZ+0.4);
-boxM(10.5+HX,0.3,0.06,'#7fd8c3',(10.5-HX)/2,0.75,-HZ+0.03);boxM(EX-12.3,0.3,0.06,'#7fd8c3',(EX+12.3)/2,0.75,-HZ+0.03);boxM(0.06,0.3,30,'#7fd8c3',-HX+0.03,1.3,0);
+boxM(0.06,0.3,30,'#7fd8c3',-HX+0.03,1.3,0);
 // 벽화(제미나이 3장·챗GPT 1장)
-mural('img/mural-dino.jpg',-6.4,2.85,-HZ,0,6.3,3.5,'#9ad1a8');
-mural('img/mural-city.jpg',5.5,2.85,-HZ,0,6.3,3.5,'#ffb3cf');
 mural('img/mural-balloon.jpg',-HX,1.5,-8.0,Math.PI/2,4.4,2.45,'#c98f63');
-sign(['키즈카페인 1호점','아이는 신나게, 부모는 카페인 충전'],16.6,3.65,-HZ+0.02,0,3.6,{size:78});
-sign(['물장구 베이비존','0~7세 · 보호자 동반 · 방수기저귀'],26.6,3.4,-HZ+0.02,0,4.0,{border:'#5ec4f0',size:68});
+postSign(['키즈카페인 1호점','아이는 신나게, 부모는 카페인 충전'],16.6,-14.4,0,{});
+postSign(['물장구 베이비존','0~7세 · 보호자 동반'],26.6,-14.4,0,{border:'#5ec4f0'});
 // 바깥 복도와 입구
 for(const x of [4,6])cyl(0.15,0.15,1.4,'#ff5f8f',x,0.7,HZ+0.2);
 postSign(['키즈카페인','온라인 키즈카페 1호점'],7.9,16.3,0,{size:74});
@@ -1383,7 +1381,7 @@ function rivAt(u){const R0=RIV;let d=((u%1)+1)%1*R0.L,i=0;while(i<R0.cum.length-
    return new THREE.MeshStandardMaterial({map:t,transparent:true,opacity:0.78,roughness:0.1});})();
  const fl=(r,c,y=0.004)=>{const f=mesh(new THREE.PlaneGeometry(r.x1-r.x0,r.z1-r.z0),c,(r.x0+r.x1)/2,y,(r.z0+r.z1)/2);f.rotation.x=-Math.PI/2;f.castShadow=false;return f;};
  fl({x0:31,x1:47,z0:-15,z1:15},'#cdeefa',0.002);for(let i=0;i<8;i++)for(let j=0;j<15;j++){if((i+j)%2)continue;fl({x0:31.2+i*2,x1:33.1+i*2,z0:-15+j*2,z1:-13.1+j*2},'#bfe7f7',0.003);}
- mural('img/mural-waterpark.jpg',38.2,2.65,-HZ,0,8.6,2.84,'#5ec4f0');
+ 
  // 칸막이(유리) + 아치 입구
  const glass=new THREE.MeshStandardMaterial({color:'#bfe9ff',transparent:true,opacity:0.3,roughness:0.05});
  for(const [z0,z1] of [[-15,6.6],[11.1,15]]){mesh(new THREE.BoxGeometry(0.12,1.1,z1-z0),glass,31.1,0.55,(z0+z1)/2,scene,false);boxM(0.16,0.08,z1-z0,'#5ec4f0',31.1,1.12,(z0+z1)/2);block(31.0,31.25,z0,z1);}
@@ -2703,13 +2701,13 @@ function pkHigh(){const hy=camera.position.y>18;if(hy&&!PKGND){PKGND=new THREE.M
 // 테마파크 쪽에서 매장 북쪽 벽이 시야를 가리면 반투명하게
 const PKW={list:[],a:1},PKSKY={a:0,c0:new THREE.Color('#fde9d6'),c1:new THREE.Color('#bfe3ff')};
 const SKYTEX=(()=>{const t=TEXL.load('img/sky-real.jpg');t.mapping=THREE.EquirectangularReflectionMapping;t.colorSpace=THREE.SRGBColorSpace;return t;})();PKSKY.bg=scene.background;PKSKY.c1.set('#9fd9fd');
-function pkSky(dt){const w=cam.tz<-15.2?1:0;if(Math.abs(PKSKY.a-w)<0.002)return;PKSKY.a+=(w-PKSKY.a)*Math.min(1,dt*1.5);if(Math.abs(PKSKY.a-w)<0.004)PKSKY.a=w;PKSKY.bg.lerpColors(PKSKY.c0,PKSKY.c1,PKSKY.a);if(scene.fog)scene.fog.color.copy(PKSKY.bg);
+function pkSky(dt){const w=1;   /* 한 공간이라 하늘도 늘 같은 하늘 */if(Math.abs(PKSKY.a-w)<0.002)return;PKSKY.a+=(w-PKSKY.a)*Math.min(1,dt*1.5);if(Math.abs(PKSKY.a-w)<0.004)PKSKY.a=w;PKSKY.bg.lerpColors(PKSKY.c0,PKSKY.c1,PKSKY.a);if(scene.fog)scene.fog.color.copy(PKSKY.bg);
   const tx=PKSKY.a>0.5;if(tx!==!!PKSKY.tx){PKSKY.tx=tx;scene.background=tx?SKYTEX:PKSKY.bg;}}
-function pkWall(dt){pkSky(dt);const want=cam.tz<-15.05&&cam.tz>-29?0.16:1;if(Math.abs(PKW.a-want)<0.004)return;PKW.a+=(want-PKW.a)*Math.min(1,dt*6);if(Math.abs(PKW.a-want)<0.01)PKW.a=want;
+function pkWall(dt){pkSky(dt);const want=1;if(Math.abs(PKW.a-want)<0.004)return;PKW.a+=(want-PKW.a)*Math.min(1,dt*6);if(Math.abs(PKW.a-want)<0.01)PKW.a=want;
   const fade=PKW.a<0.995;for(const o of PKW.list){const u=o.userData;if(fade){if(!u.mf){u.mf=u.m0.clone();u.mf.transparent=true;}if(o.material!==u.mf)o.material=u.mf;u.mf.opacity=PKW.a*(u.m0.opacity??1);u.mf.depthWrite=PKW.a>0.9;}else if(o.material!==u.m0)o.material=u.m0;}}
 // 매장 안(문에서 먼 곳)에 있을 때는 벽 너머 낮은 놀이기구·바닥 장식은 어차피 안 보이니 그리지 않음
 const PKV={hide:false};
-function pkVis(){const hide=cam.tz>-11;if(((PKV.f=(PKV.f|0)+1)%10)===0)for(const m of all){if(m.fam&&m.fam.mine)continue;const v=!(hide&&m.pos.z<-15.6&&m.pos.y<3.4)&&!m.fpHide;if(m.c.root.visible!==v)m.c.root.visible=v;}
+function pkVis(){const hide=false;   /* 가벽이 없어져 매장 안에서도 랜드가 보이므로 항상 그림 */if(((PKV.f=(PKV.f|0)+1)%10)===0)for(const m of all){if(m.fam&&m.fam.mine)continue;const v=!m.fpHide;if(m.c.root.visible!==v)m.c.root.visible=v;}
   if(hide===PKV.hide)return;PKV.hide=hide;for(const s of PKVIS.all)s.c.root.visible=!hide&&!s.far;for(const C of PKL)if(C.low)for(const o of C.upd){o.visible=!hide;o.matrixWorldAutoUpdate=!hide;}for(const B of SB.batches.values())if(B.park&&B.mesh)B.mesh.visible=!hide;}
 
 /* ---------- 곡선 위를 달리는 탈것 공용 ---------- */
@@ -4809,7 +4807,7 @@ function updateCamera(dt){const p=game.ctrl;if(!p)return;let r=p.c.root.position
      if(Math.abs(dy)<0.005&&Math.abs(g.pitch-cam.pitch)<0.005&&Math.abs(g.dist-cam.dist)<0.03)cam.goal=null;}}
   const pit=cam.pitch,dis=cam.dist;
   const hd=dis*Math.cos(pit);let cx=cam.tx+Math.sin(cam.yaw)*hd,cz=cam.tz+Math.cos(cam.yaw)*hd;const cy=cam.ty+dis*Math.sin(pit);
-  cx=Math.max(cx,-HX+0.7);cz=Math.max(cz,(cam.tz<-HZ?PZ:-HZ)+0.7);const tX=WX(cam.tx),tZ=WZ(cam.tz);camera.position.set(tX+(cx-cam.tx),cy,tZ+(cz-cam.tz));camera.lookAt(tX,cam.ty,tZ);
+  cx=Math.max(cx,-HX+0.7);cz=Math.max(cz,PZ+0.7);const tX=WX(cam.tx),tZ=WZ(cam.tz);camera.position.set(tX+(cx-cam.tx),cy,tZ+(cz-cam.tz));camera.lookAt(tX,cam.ty,tZ);
   if(FPV.on){if(fpCan(p))fpCam(p);else fpSet(false);}}
 
 /* ---------- 넓은 맵 그리기 ---------- */
