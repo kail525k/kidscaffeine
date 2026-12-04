@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>키즈카페인 이벤트 관리자</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#fff8ee;color:#2b2a33}
+header{background:#ff5f8f;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}header b{font-size:18px}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.box{background:#fff;border-radius:16px;padding:16px;box-shadow:0 3px 0 rgba(43,42,51,.08);margin-bottom:14px}
+input,select,button,textarea{font:inherit;font-size:15px;border-radius:10px;border:2px solid #f0d9c4;padding:10px 12px}button{background:#2b2a33;color:#fff;border:0;cursor:pointer;min-height:42px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;border-bottom:1px solid #f1e6d8;text-align:left;vertical-align:top}th{background:#fff4e6;position:sticky;top:0}
+tr.c{cursor:pointer}tr.c:hover{background:#fff6fa}
+.v{display:inline-block;padding:3px 10px;border-radius:99px;font-weight:800;font-size:13px}.v.정상{background:#dcfce7;color:#166534}.v.의심{background:#fef3c7;color:#92400e}.v.부정,.v.탈락{background:#fee2e2;color:#991b1b}.v.없음{background:#e5e7eb}
+.stat{display:flex;gap:14px;flex-wrap:wrap}.stat div{background:#fff4e6;border-radius:12px;padding:10px 14px}.stat b{font-size:20px;display:block}
+.flags span{display:inline-block;margin:2px 4px 2px 0;padding:2px 8px;border-radius:8px;background:#f3f4f6;font-size:12.5px}.flags span.bad{background:#fee2e2}.flags span.warn{background:#fef3c7}
+.help{font-size:13px;color:#6b6475;line-height:1.6}.hidden{display:none}code{background:#f3f4f6;padding:1px 6px;border-radius:6px}
+</style></head><body>
+<header><b>🎟 키즈카페인 자유이용권 이벤트 · 관리자</b><span id="who" class="help" style="color:#fff"></span></header>
+<main>
+<div class="box" id="login"><div class="row"><input id="key" type="password" placeholder="관리자 비밀번호" autocomplete="current-password" style="flex:1;min-width:220px"><button id="go">들어가기</button></div><p class="help" id="lmsg"></p></div>
+<div id="app" class="hidden">
+ <div class="box"><div class="stat" id="stats"></div></div>
+ <div class="box"><div class="row"><input id="q" placeholder="인증번호 검색 (예: KC-7QX2MB) · 당첨자 카드의 번호를 넣어 보세요" style="flex:1;min-width:260px"><button id="find">확인</button><button id="reload" style="background:#8a8394">새로고침</button></div>
+  <div id="detail"></div></div>
+ <div class="box"><div class="row" style="justify-content:space-between"><b>완주한 가족</b><select id="flt"><option value="">전체</option><option>정상</option><option>의심</option><option>부정</option><option>탈락</option></select></div>
+  <div style="max-height:60vh;overflow:auto;margin-top:8px"><table><thead><tr><th>인증번호</th><th>판정</th><th>인스타</th><th>가족</th><th>완주 시각</th><th>걸린 시간</th><th>주의 신호</th></tr></thead><tbody id="tb"></tbody></table></div></div>
+ <div class="box help">
+  <b>판정 기준</b><br>
+  <span class="v 부정">부정</span> 게임 속도 조작(<code>speed</code>), 실제 탑승 시간보다 너무 빠른 도착(<code>too_fast</code>), 같은 기기로 두 번 이상 완주, 탑승 기록 없는 도착 3회 이상 → 탈락 권장<br>
+  <span class="v 의심">의심</span> 탑승 중 연결 끊김(<code>no_ping</code>), 다른 화면으로 나가 있음(<code>hidden</code>), 내리자마자 다음 기구 탑승(<code>gap</code>), 같은 인터넷(와이파이)에서 다른 가족도 완주, 자동 프로그램 브라우저, 터치·키 입력이 거의 없음 → 상세 기록을 보고 판단<br>
+  <span class="v 정상">정상</span> 모든 도장이 서버 시간으로 확인되고 주의 신호 없음<br>
+  카드에 적힌 인증번호가 목록에 없으면 <b>가짜 카드</b>예요. 댓글 작성자 아이디와 카드의 인스타 아이디가 다르면 남의 카드를 퍼 온 것일 수 있어요.
+ </div>
+</div>
+</main>
+<script>
+const URL_='https://tozyoprymcvznkeqmrqp.supabase.co/rest/v1/rpc/kc_admin',KEY='sb_publishable_7FGPTjvPHWj-oF_EiiSjcg_MI63-mqE';
+const $=s=>document.querySelector(s);let K=sessionStorage.getItem('kcAdm')||'',LIST=[];
+const RN={pkDrop:'키즈카페인드롭',pkCoaster:'패밀리 코스터',pkFlume:'후룸라이드',pkViking:'바이킹',pkWheel:'대관람차',pkCarousel:'회전목마',pkDisco:'디스코팡팡',pkCups:'회전컵',pkBumper:'범퍼카',pkStunt:'스턴트쇼',pkDrive:'꼬마 운전면허장',pkSafari:'사파리'};
+const RS={speed:'게임 속도 조작',too_fast:'너무 빨리 도착',no_ping:'탑승 중 연결 끊김',noboard:'탑승 기록 없음',period:'이벤트 기간 밖',gap:'내리자마자 다음 탑승'};
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const api=async b=>{const r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY},body:JSON.stringify({p:{...b,key:K}})});return r.json();};
+const t=s=>s?new Date(s).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'';
+const dur=(a,b)=>{if(!a||!b)return'';const m=Math.round((new Date(b)-new Date(a))/60000);return m+'분';};
+function flags(x){const f=[];if(x.speed)f.push(['bad','속도 조작 '+x.speed]);if(x.too_fast)f.push(['bad','너무 빠름 '+x.too_fast]);if(x.same_dev)f.push(['bad','같은 기기 완주 '+x.same_dev]);if(x.noboard)f.push([x.noboard>2?'bad':'warn','탑승기록 없음 '+x.noboard]);
+ if(x.no_ping)f.push(['warn','연결 끊김 '+x.no_ping]);if(x.hidden)f.push(['warn','다른 화면 '+x.hidden]);if(x.gap)f.push(['warn','바로 탑승 '+x.gap]);if(x.same_ip)f.push(['warn','같은 와이파이 완주 '+x.same_ip]);if(x.webdriver)f.push(['warn','자동 프로그램']);if(x.inp<20)f.push(['warn','입력 적음 '+x.inp]);
+ return f.map(([c,s])=>`<span class="${c}">${esc(s)}</span>`).join('')||'<span>없음</span>';}
+async function load(){const r=await api({a:'list'});if(!r.ok){logout('비밀번호가 맞지 않아요');return;}LIST=r.list||[];const s=r.stats||{};
+ const by=v=>LIST.filter(x=>x.verdict===v).length;
+ $('#stats').innerHTML=`<div>참여 세션<b>${s.sessions||0}</b></div><div>오늘<b>${s.today||0}</b></div><div>완주<b>${s.completed||0}</b></div><div>정상<b>${by('정상')}</b></div><div>의심<b>${by('의심')}</b></div><div>부정·탈락<b>${by('부정')+by('탈락')}</b></div>`;render();}
+function render(){const f=$('#flt').value;$('#tb').innerHTML=LIST.filter(x=>!f||x.verdict===f).map(x=>`<tr class="c" data-c="${esc(x.code)}"><td><b>${esc(x.code)}</b></td><td><span class="v ${esc(x.verdict)}">${esc(x.verdict)}</span></td><td>${x.insta?'@'+esc(x.insta):''}</td><td>${esc(x.fam)}</td><td>${t(x.completed_at)}</td><td>${dur(x.created_at,x.completed_at)}</td><td class="flags">${flags(x)}</td></tr>`).join('')||'<tr><td colspan="7" class="help">아직 완주한 가족이 없어요</td></tr>';
+ document.querySelectorAll('tr.c').forEach(tr=>tr.onclick=()=>{$('#q').value=tr.dataset.c;find();scrollTo({top:0,behavior:'smooth'});});}
+async function find(){const c=$('#q').value.trim();if(!c)return;const r=await api({a:'get',code:c});const d=$('#detail');
+ if(!r.ok){logout('비밀번호가 맞지 않아요');return;}
+ if(!r.found){d.innerHTML=`<p style="margin-top:12px"><span class="v 부정">가짜 카드</span> <b>${esc(c)}</b> 인증번호는 서버에 없어요. 직접 만든 카드거나 번호를 잘못 읽었을 수 있어요.</p>`;return;}
+ const s=r.session,ev=r.events||[];
+ d.innerHTML=`<div style="margin-top:12px"><div class="row" style="gap:12px"><b style="font-size:20px">${esc(s.code)}</b><span class="v ${esc(s.verdict)}">${esc(s.verdict)}</span>${s.insta?'<span>@'+esc(s.insta)+'</span>':''}<span>${esc(s.fam)}</span></div>
+ <p class="help">시작 ${t(s.created_at)} · 완주 ${t(s.completed_at)} (${dur(s.created_at,s.completed_at)}) · 입력 ${s.inp}회 · 기기 ${esc(s.dev)} · 인터넷 ${esc(s.ip)}${(r.same_ip||[]).length?' · 같은 와이파이 완주: '+r.same_ip.map(esc).join(', '):''}<br>${esc(s.ua)}</p>
+ <div class="flags">${flags(s)}</div>
+ <div style="overflow:auto;margin-top:8px"><table><thead><tr><th>#</th><th>놀이기구</th><th>결과</th><th>탑승</th><th>도착</th><th>서버 기준 탑승 시간</th><th>게임 시간</th><th>연결 신호</th><th>사유</th></tr></thead><tbody>
+ ${ev.map((e,i)=>`<tr><td>${i+1}</td><td>${esc(RN[e.ride]||e.ride)}</td><td>${e.kind==='stamp'?'✅ 도장':e.kind==='again'?'다시 탐':e.kind==='flag'?'⚠️ 표시':'❌ 거절'}</td><td>${t(e.board_at)}</td><td>${t(e.finish_at||e.at)}</td><td>${e.server_sec??''}${e.server_sec!=null?'초':''}</td><td>${e.client_sec??''}${e.client_sec!=null?'초':''}</td><td>${e.pings??''}${e.hidden?' (다른 화면 '+e.hidden+')':''}</td><td>${esc(RS[e.reason]||e.reason||'')}${e.gap!=null?' '+e.gap+'초':''}</td></tr>`).join('')}
+ </tbody></table></div>
+ <div class="row" style="margin-top:10px"><select id="mk"><option value="">자동 판정 따르기</option><option ${s.status==='정상'?'selected':''}>정상</option><option ${s.status==='탈락'?'selected':''}>탈락</option></select><input id="note" placeholder="메모 (예: 1등 당첨, 연락 완료)" value="${esc(s.note||'')}" style="flex:1;min-width:200px"><button id="save">저장</button></div></div>`;
+ $('#save').onclick=async()=>{await api({a:'mark',code:s.code,status:$('#mk').value,note:$('#note').value});await load();find();};}
+function logout(m){K='';sessionStorage.removeItem('kcAdm');$('#app').classList.add('hidden');$('#login').classList.remove('hidden');$('#lmsg').textContent=m||'';}
+async function login(){K=$('#key').value||K;const r=await api({a:'list'});if(!r.ok){logout('비밀번호가 맞지 않아요');return;}sessionStorage.setItem('kcAdm',K);$('#login').classList.add('hidden');$('#app').classList.remove('hidden');load();}
+$('#go').onclick=login;$('#key').onkeydown=e=>{if(e.key==='Enter')login();};$('#find').onclick=find;$('#q').onkeydown=e=>{if(e.key==='Enter')find();};$('#reload').onclick=load;$('#flt').onchange=render;
+if(K)login();
+</script></body></html>

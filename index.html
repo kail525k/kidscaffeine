@@ -351,6 +351,27 @@ body:not(.touch) .fm-fold{display:block;justify-self:start;padding:6px 14px;bord
 #rkList .kd{grid-column:2;font-size:12px;color:#6b5560}#rkList .v{grid-row:1/3;grid-column:3;font:900 18px var(--body,system-ui);color:#ea580c}
 #rkList .bar{grid-column:2/4;height:7px;border-radius:9px;background:#f1e7dc;overflow:hidden}#rkList .bar i{display:block;height:100%;background:linear-gradient(90deg,#fbbf24,#f97316);border-radius:9px}
 #topbar .chip.rank{background:#fff4d6}
+#topbar .chip.stamp{background:#ffe3ef}#topbar .chip.stamp.full{background:#ff5f8f;color:#fff}
+#stBoard,#stCardView{position:fixed;inset:0;z-index:60;background:rgba(30,28,40,.55);display:flex;align-items:center;justify-content:center;padding:14px}
+#stBoard.hidden,#stCardView.hidden,#stPop.hidden,.stDone.hidden{display:none}
+.stCard{background:#fff8ee;border-radius:22px;max-width:520px;width:100%;max-height:92vh;overflow:auto;padding:18px 18px 16px;position:relative;box-shadow:0 8px 0 rgba(43,42,51,.2)}
+.stX{position:absolute;right:10px;top:8px;font-size:20px;background:none;border:0;width:44px;height:44px;cursor:pointer}
+.stHead{display:flex;justify-content:space-between;align-items:center;font-size:19px;padding-right:40px}.stHead span{font-weight:800;color:#ff5f8f}
+.stHelp{font-size:13.5px;line-height:1.5;color:#5b5566;margin:8px 0}
+#stGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.stCell{background:#fff;border:2px dashed #e7d9c6;border-radius:14px;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;text-align:center;position:relative;padding:4px;color:#6b6475}
+.stCell i{font-style:normal;font-size:26px;line-height:1.1}.stCell.on{border:2px solid #ff8fb1;background:#fff0f5;color:#2b2a33}
+.stCell.on::after{content:'참잘\A했어요';white-space:pre;position:absolute;right:3px;top:3px;width:42%;aspect-ratio:1;border:3px solid #ff3d6e;border-radius:50%;color:#ff3d6e;font-weight:900;font-size:10px;line-height:1.1;display:flex;align-items:center;justify-content:center;transform:rotate(-14deg);background:rgba(255,255,255,.92)}
+.stCell.busy{border-color:#5ec4f0}
+.stNote{font-size:12.5px;color:#a0566a;min-height:1em}
+.stDone{display:flex;flex-direction:column;gap:8px}.stDone input{font-size:16px;padding:12px;border-radius:12px;border:2px solid #f0d9c4}
+.stDone button,.stBtns button{font-size:16px;padding:12px 16px;border-radius:14px;border:0;background:#ff5f8f;color:#fff;font-weight:800;cursor:pointer;min-height:44px}
+.stCV{background:#fff8ee;border-radius:20px;padding:12px;max-width:440px;width:100%;max-height:94vh;overflow:auto}.stCV canvas{width:100%;height:auto;border-radius:12px;display:block}
+.stBtns{display:flex;gap:8px;margin-top:10px}.stBtns button{flex:1}.stBtns button:last-child{background:#8a8394}
+#stPop{position:fixed;left:50%;top:42%;z-index:59;transform:translate(-50%,-50%);pointer-events:none;text-align:center}
+#stPop b{display:block;width:150px;height:150px;border:7px solid #ff3d6e;border-radius:50%;color:#ff3d6e;font-size:22px;line-height:1.15;font-weight:900;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.85);margin:0 auto;animation:stThump .55s cubic-bezier(.2,1.6,.4,1) both}
+#stPop span{display:inline-block;margin-top:8px;background:#2b2a33;color:#fff;border-radius:99px;padding:6px 14px;font-size:15px}
+@keyframes stThump{0%{transform:scale(2.4) rotate(-30deg);opacity:0}100%{transform:scale(1) rotate(-12deg);opacity:1}}
 @media (max-width:640px){#topbar .chip.rank{padding-left:10px;padding-right:10px;position:fixed;left:10px;top:104px}#topbar .chip.rank .rkLong{display:none}}
 </style>
 </head>
@@ -367,10 +388,23 @@ body:not(.touch) .fm-fold{display:block;justify-self:start;padding:6px 14px;bord
   <button class="chip net" id="bNet" aria-label="같이 노는 가족"><i class="ndot"></i><span id="netN">연결 중</span></button>
   <button class="chip" id="bHold">아이 손잡기</button> <button class="chip" id="bMore" aria-expanded="false">메뉴</button>
   <button class="chip" id="bFam">가족·꾸미기</button>
+  <button class="chip stamp" id="bStamp" aria-label="자유이용권 도장판">🎟 <span id="stN">0/10</span></button>
   <button class="chip rank" id="bRank" aria-label="아이 체력 랭킹">🏆 <span id="rkN">체력 랭킹</span></button>
   <button class="chip home" id="bHome">집에 가자</button>
 </div>
 <div id="toast" class="hud" role="status" aria-live="polite"></div>
+<div id="stBoard" class="hidden" role="dialog" aria-label="자유이용권 도장판"><div class="stCard">
+  <button class="stX" id="stClose" aria-label="닫기">✕</button>
+  <div class="stHead"><b>🎟 키즈카페인 자유이용권</b><span id="stCnt">0 / 10</span></div>
+  <p class="stHelp">놀이기구 12개 중 <b>서로 다른 10개</b>를 끝까지 타면 완성! 직접 조작하는 캐릭터가 타야 도장이 찍혀요. 아기가 못 타는 기구는 엄마·아빠로 바꿔서(Tab) 타도 돼요.</p>
+  <div id="stGrid"></div>
+  <p class="stNote" id="stNote"></p>
+  <div class="stDone hidden" id="stDoneBox"><input id="stInsta" maxlength="30" placeholder="응모할 인스타 아이디 (예: welev.dev)" autocomplete="off"><button id="stMake">🎉 완성 카드 만들기</button></div>
+</div></div>
+<div id="stCardView" class="hidden" role="dialog" aria-label="완성 카드"><div class="stCV"><canvas id="stCanvas" width="1080" height="1350"></canvas>
+  <div class="stBtns"><button id="stSave">사진 저장</button><button id="stShare">공유하기</button><button id="stCvClose">닫기</button></div>
+  <p class="stHelp">이 카드를 이벤트 게시물 댓글에 올리면 응모 완료예요. 인증번호는 우리 가족만의 번호라 다른 사람 카드를 올리면 탈락돼요.</p></div></div>
+<div id="stPop" class="hidden" aria-hidden="true"></div>
 <div id="chal" class="hud hidden" aria-live="polite"></div>
 
 <div id="intro" class="hud">
@@ -1970,7 +2004,7 @@ const adultKeys=c=>{const L=[];if(c.parents!=='mom')L.push('dad');if(c.parents!=
 function renderLead(){const el=$('#leadSeg');if(!el)return;const ads=adultsOf(me);$('#lead').classList.toggle('hidden',ads.length<2);
   el.innerHTML=ads.map(a=>`<button data-r="${a.role}" class="${a===game.ctrl?'on':''}">${a.name}</button>`).join('');
   el.querySelectorAll('button').forEach(b=>b.onclick=()=>{const m=me.members.find(x=>!x.kid&&x.role===b.dataset.r);if(!m||m===game.ctrl)return;setControl(m);cfg.lead=m.role;store.set('shimnol_family',cfg);renderLead();toast(`${RO(m.name)} 시작해요`,true);say(m,'오늘은 내가 앞장설게!',2);});}
-function setControl(m){if(game.ctrl){game.ctrl.controlled=false;game.ctrl.watching=false;game.ctrl.climb=null;game.ctrl.ramp=null;game.ctrl.crawl=false;game.ctrl.fly=null;game.ctrl.tag.classList.remove('me');}game.ctrl=m;m.controlled=true;m.path=[];m.onArrive=null;m.autoT=null;if(m.resv){m.resv.occ=null;m.resv=null;}
+function setControl(m){stampCancel();if(game.ctrl){game.ctrl.controlled=false;game.ctrl.watching=false;game.ctrl.climb=null;game.ctrl.ramp=null;game.ctrl.crawl=false;game.ctrl.fly=null;game.ctrl.tag.classList.remove('me');}game.ctrl=m;m.controlled=true;m.path=[];m.onArrive=null;m.autoT=null;if(m.resv){m.resv.occ=null;m.resv=null;}
   if(m.kid&&['buy','fallen','want','cling','refuse','sleepy','sleep','playwith','eat'].includes(m.state)){if(m.seat)standUp(m);m.state='free';m.clingTo=null;m.playWith=null;m.bubT=0;}
   if(m.kid&&m.state==='free')releaseRide(m);
   if(m.task){if(m.task.kid)m.task.kid.helper=null;m.task=null;}m.watching=false;m.aiWatch=null;
@@ -2669,17 +2703,76 @@ function pkStep(C,m,t,dt,i){const s=m.st,leave=()=>{s.dur=t;};if(m.rq&&!(s.pk===
   const seat=C.mode==='carrier'?(s.car&&s.car.seats[s.sj]):C.seats[i];if(!seat){leave();return;}
   if(s.pk==='walk'){s.pt+=dt;const k=Math.min(1,s.pt/1.3);pkSeatPos(C,seat,_ps);const y=_ps.y-m.c.hip*m.scale;
     m.pos.set(lerp(s.px,_ps.x,k),lerp(s.py,y,k*k),lerp(s.pz,_ps.z,k));m.pose='walk';m.moveSpeed=1.6;if(k<0.85)m.yaw=Math.atan2(_ps.x-s.px,_ps.z-s.pz);else m.yaw=lerpAngle(m.yaw,_ps.yaw,0.3);
-    if(k>=1){s.pk='seat';s.cy=C.cyc;if(m.fam&&m.fam.mine&&m===game.ctrl)toast(`${C.name} 탔어요! ${C.tip||'곧 출발해요'}`);}return;}
+    if(k>=1){s.pk='seat';s.cy=C.cyc;if(m===game.ctrl)stampBoard(C.id);if(m.fam&&m.fam.mine&&m===game.ctrl)toast(`${C.name} 탔어요! ${C.tip||'곧 출발해요'}`);}return;}
   if(s.pk==='seat'){pkSeatPos(C,seat,_ps);if(C.tilt){seat.getWorldQuaternion(_pq);(m.rq||(m.rq=new THREE.Quaternion())).copy(_pq);_pu2.set(0,1,0).applyQuaternion(_pq);const hh=m.c.hip*m.scale;m.pos.set(_ps.x-_pu2.x*hh/PKS,_ps.y-_pu2.y*hh,_ps.z-_pu2.z*hh/PKS);}else m.pos.set(_ps.x,_ps.y-m.c.hip*m.scale,_ps.z);m.yaw=_ps.yaw;m.moveSpeed=0;
     const running=C.mode==='carrier'?!!(s.car&&s.car.go):C.phase==='run';
     m.pose=running&&C.cheer!==false&&Math.sin(t*2.1+i*1.7)>0.8&&!(FPV.on&&m===game.ctrl)?'cheer':(C.pose||'sit');
     if(running&&Math.random()<dt*0.07)say(m,pick(m.kid?C.kl:C.al),1.7);
     const done=C.mode==='carrier'?(s.car.at&&!s.car.go&&s.car.trip>s.trip):(C.phase==='board'&&C.cyc>s.cy);
-    if(done){s.pk='off';s.pt=0;s.px=m.pos.x;s.py=m.pos.y;s.pz=m.pos.z;if(s.car&&s.car.occ[s.sj]===m)s.car.occ[s.sj]=null;if(m.fam&&m.fam.mine){game.stats.rides++;m.happy=Math.min(100,m.happy+4);}}
+    if(done){if(m===game.ctrl)stampFinish(C.id);s.pk='off';s.pt=0;s.px=m.pos.x;s.py=m.pos.y;s.pz=m.pos.z;if(s.car&&s.car.occ[s.sj]===m)s.car.occ[s.sj]=null;if(m.fam&&m.fam.mine){game.stats.rides++;m.happy=Math.min(100,m.happy+4);}}
     return;}
   if(s.pk==='off'){s.pt+=dt;const e=pkExit(C,i),k=Math.min(1,s.pt/1.2);m.pos.set(lerp(s.px,e.x,k),lerp(s.py,0,Math.sqrt(k)),lerp(s.pz,e.z,k));m.pose='walk';m.moveSpeed=1.6;m.yaw=Math.atan2(e.x-s.px,e.z-s.pz);if(k>=1)leave();}}
+
+/* ---------- 자유이용권 도장 이벤트: 서버(Supabase)가 실제 탑승 시간·연결 신호·게임 속도를 확인해서 찍어 줌 ---------- */
+const STAMP_RIDES=[['pkDrop','🚀','키즈카페인드롭'],['pkCoaster','🎢','패밀리 코스터'],['pkFlume','💦','후룸라이드'],['pkViking','🏴‍☠️','바이킹'],['pkWheel','🎡','대관람차'],['pkCarousel','🎠','회전목마'],
+  ['pkDisco','🪩','디스코팡팡'],['pkCups','☕','회전컵'],['pkBumper','🚗','범퍼카'],['pkStunt','🛸','스턴트쇼'],['pkDrive','🚦','꼬마 운전면허장'],['pkSafari','🦁','사파리']];
+const ST={need:10,rides:new Set(store.get('kcStRides',[])),sid:store.get('kcStSid',null),tok:store.get('kcStTok',null),code:store.get('kcStCode',null),insta:store.get('kcStInsta',''),
+  dev:store.get('kcDev',null)||(()=>{const d=(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now());store.set('kcDev',d);return d;})(),
+  cur:null,pingT:0,inp:0,busy:false,off:false};
+addEventListener('pointerdown',()=>ST.inp++,{passive:true});addEventListener('keydown',()=>ST.inp++,{passive:true});
+const stApi=async b=>{if(ST.off)return null;try{const r=await fetch(SB_CFG.url+'/rest/v1/rpc/kc_stamp',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_CFG.key,Authorization:'Bearer '+SB_CFG.key},body:JSON.stringify({p:b})});if(!r.ok)return null;return await r.json();}catch(e){return null;}};
+const stFam=()=>me.members.map(m=>m.name).filter(Boolean).join('·').slice(0,40);
+async function stSession(){if(ST.sid&&ST.tok)return true;const r=await stApi({a:'start',dev:ST.dev,ua:navigator.userAgent,wd:!!navigator.webdriver,fam:stFam()});
+  if(r&&r.ok){ST.sid=r.sid;ST.tok=r.tok;ST.need=r.need||10;store.set('kcStSid',ST.sid);store.set('kcStTok',ST.tok);return true;}return false;}
+async function stSync(){if(!ST.sid)return;const r=await stApi({a:'state',sid:ST.sid,tok:ST.tok,inp:ST.inp});
+  if(r&&r.ok){ST.need=r.need||10;ST.rides=new Set(r.rides||[]);ST.code=r.code||null;store.set('kcStRides',[...ST.rides]);store.set('kcStCode',ST.code);stUI();}
+  else if(r&&r.reason==='session'){ST.sid=ST.tok=null;ST.rides=new Set();ST.code=null;store.set('kcStSid',null);store.set('kcStTok',null);store.set('kcStRides',[]);store.set('kcStCode',null);stUI();}}
+function stName(id){const r=STAMP_RIDES.find(x=>x[0]===id);return r?r[2]:id;}
+async function stampBoard(id){if(!STAMP_RIDES.some(x=>x[0]===id))return;ST.cur={id,t0:game.t};ST.pingT=0;if(!(await stSession()))return;
+  if(ST.cur&&ST.cur.id===id)stApi({a:'board',sid:ST.sid,tok:ST.tok,ride:id,ct:ST.cur.t0,inp:ST.inp,fam:stFam()});}
+function stampCancel(){if(!ST.cur)return;const c=ST.cur;ST.cur=null;if(ST.sid)stApi({a:'cancel',sid:ST.sid,tok:ST.tok,ride:c.id});}
+async function stampFinish(id){if(!ST.cur||ST.cur.id!==id)return;ST.cur=null;if(!ST.sid)return;
+  const r=await stApi({a:'finish',sid:ST.sid,tok:ST.tok,ride:id,ct:game.t,inp:ST.inp});
+  if(!r){toast('인터넷 연결이 불안정해서 도장을 못 찍었어요 · 한 번 더 타 주세요',true);return;}
+  if(r.ok){const first=!ST.rides.has(id);ST.rides.add(id);store.set('kcStRides',[...ST.rides]);if(r.code){ST.code=r.code;store.set('kcStCode',r.code);}stUI();
+    if(first)stPop(id,ST.rides.size);if(r.code&&ST.rides.size>=ST.need&&first)setTimeout(()=>{toast('🎉 자유이용권 완성! 완성 카드를 만들어 응모해요',true);stOpen();},1800);}
+  else{const why={too_fast:'탑승 시간이 확인되지 않았어요',no_ping:'타는 동안 연결이 끊겼어요',speed:'게임 시간이 이상해요',period:'이벤트 기간이 아니에요',noboard:'탑승 기록이 없어요'}[r.reason]||'확인이 안 됐어요';
+    toast(`도장이 안 찍혔어요 · ${why} · 다시 타 주세요`,true);}}
+function stampTick(dt){if(!ST.cur||!ST.sid)return;ST.pingT+=dt;if(ST.pingT>=7){ST.pingT=0;stApi({a:'ping',sid:ST.sid,tok:ST.tok,ride:ST.cur.id,ct:game.t,vis:!document.hidden,inp:ST.inp});}}
+function stPop(id,n){const el=$('#stPop');el.innerHTML=`<b>${stName(id)}<br>도장 쾅!</b><span>${n} / ${ST.need}</span>`;el.classList.remove('hidden');void el.offsetWidth;
+  try{const ac=new (window.AudioContext||window.webkitAudioContext)(),o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(220,ac.currentTime);o.frequency.exponentialRampToValueAtTime(70,ac.currentTime+0.18);g.gain.setValueAtTime(0.5,ac.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+0.25);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+0.26);setTimeout(()=>ac.close(),500);}catch(e){}
+  clearTimeout(stPop.t);stPop.t=setTimeout(()=>el.classList.add('hidden'),1900);}
+function stUI(){const n=ST.rides.size,b=$('#stN');if(b)b.textContent=`${Math.min(n,ST.need)}/${ST.need}`;$('#bStamp')?.classList.toggle('full',n>=ST.need&&!!ST.code);
+  const g=$('#stGrid');if(!g)return;g.innerHTML=STAMP_RIDES.map(([id,ic,nm])=>`<div class="stCell ${ST.rides.has(id)?'on':''} ${ST.cur&&ST.cur.id===id?'busy':''}"><i>${ic}</i>${nm}</div>`).join('');
+  $('#stCnt').textContent=`${Math.min(n,ST.need)} / ${ST.need}`;
+  $('#stNote').textContent=ST.off?'지금은 도장 서버에 연결할 수 없어요':!ST.sid?'놀이기구를 타면 도장 모으기가 시작돼요':n>=ST.need?'':`${ST.need-n}개 더 타면 완성!`;
+  $('#stDoneBox').classList.toggle('hidden',!(n>=ST.need&&ST.code));if(ST.insta)$('#stInsta').value=ST.insta;}
+function stOpen(){stUI();$('#stBoard').classList.remove('hidden');stSync();}
+function stDraw(){const c=$('#stCanvas'),g=c.getContext('2d'),W=c.width,H=c.height;
+  const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#bfe3ff');bg.addColorStop(1,'#ffe3ef');g.fillStyle=bg;g.fillRect(0,0,W,H);
+  g.fillStyle='#fff8ee';g.beginPath();g.roundRect(50,50,W-100,H-100,48);g.fill();g.strokeStyle='#ff8fb1';g.lineWidth=8;g.setLineDash([24,16]);g.stroke();g.setLineDash([]);
+  g.textAlign='center';g.fillStyle='#ff5f8f';g.font='900 46px sans-serif';g.fillText('🎟 키즈카페인 자유이용권',W/2,150);
+  g.fillStyle='#2b2a33';g.font='900 74px sans-serif';g.fillText('완주 성공!',W/2,245);
+  g.font='700 36px sans-serif';g.fillStyle='#5b5566';g.fillText(stFam()||'우리 가족',W/2,305);
+  const list=STAMP_RIDES.filter(r=>ST.rides.has(r[0])).slice(0,12),cols=4,cw=210,ch=170,x0=(W-cols*cw)/2,y0=350;
+  list.forEach((r,i)=>{const x=x0+(i%cols)*cw+cw/2,y=y0+Math.floor(i/cols)*ch+ch/2;g.fillStyle='#fff0f5';g.beginPath();g.roundRect(x-92,y-72,184,150,24);g.fill();
+    g.font='54px sans-serif';g.fillText(r[1],x,y-6);g.fillStyle='#2b2a33';g.font='700 25px sans-serif';g.fillText(r[2],x,y+50);
+    g.save();g.translate(x+50,y-40);g.rotate(-0.25);g.strokeStyle='#ff3d6e';g.lineWidth=5;g.beginPath();g.arc(0,0,30,0,7);g.stroke();g.fillStyle='#ff3d6e';g.font='900 20px sans-serif';g.fillText('참잘',0,-2);g.fillText('했어요',0,20);g.restore();g.fillStyle='#2b2a33';});
+  const yb=y0+Math.ceil(list.length/cols)*ch+40;
+  g.fillStyle='#2b2a33';g.beginPath();g.roundRect(150,yb,W-300,150,30);g.fill();g.fillStyle='#ffd23f';g.font='700 30px sans-serif';g.fillText('인증번호',W/2,yb+52);g.fillStyle='#fff';g.font='900 64px monospace';g.fillText(ST.code||'확인 중',W/2,yb+122);
+  const d=new Date();g.fillStyle='#5b5566';g.font='600 30px sans-serif';g.fillText(`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} 완주${ST.insta?' · @'+ST.insta:''}`,W/2,yb+205);
+  g.fillStyle='#ff5f8f';g.font='800 34px sans-serif';g.fillText('kidscaffeine.vercel.app',W/2,H-90);}
+function stCard(){stDraw();$('#stBoard').classList.add('hidden');$('#stCardView').classList.remove('hidden');}
+$('#bStamp').addEventListener('click',stOpen);$('#stClose').addEventListener('click',()=>$('#stBoard').classList.add('hidden'));
+$('#stCvClose').addEventListener('click',()=>$('#stCardView').classList.add('hidden'));
+$('#stMake').addEventListener('click',async()=>{const v=($('#stInsta').value||'').replace(/^@/,'').replace(/[^A-Za-z0-9._]/g,'').slice(0,30);ST.insta=v;store.set('kcStInsta',v);if(ST.sid)await stApi({a:'insta',sid:ST.sid,tok:ST.tok,insta:v});stCard();});
+const stBlob=()=>new Promise(r=>$('#stCanvas').toBlob(r,'image/png'));
+$('#stSave').addEventListener('click',async()=>{const b=await stBlob(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`키즈카페인_자유이용권_${ST.code||''}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);});
+$('#stShare').addEventListener('click',async()=>{const b=await stBlob(),f=new File([b],`kidscaffeine_${ST.code||'card'}.png`,{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:'키즈카페인 자유이용권 완주! kidscaffeine.vercel.app'});}catch(e){}}else $('#stSave').click();});
+stUI();setTimeout(()=>{if(ST.sid)stSync();},2500);
 function pkNear(C){const p=game.ctrl;return !!p&&Math.hypot(p.pos.x-C.G.position.x,p.pos.z-C.G.position.z)<16;}
-function pkTick(dt){if(!PKL.length)return;const t=game.t;
+function pkTick(dt){if(!PKL.length)return;const t=game.t;stampTick(dt);
   for(const C of PKL){const r=RIDES[C.id],us=r.users;let seated=0,moving=0;
     for(let i=0;i<us.length;i++){const u=us[i];if(!u){C.resT[i]=0;continue;}
       if(u.state!=='ride'){C.resT[i]=(C.resT[i]||0)+dt;if(C.resT[i]>50){us[i]=null;if(u.resRide&&u.resRide.r===r)u.resRide=null;C.resT[i]=0;}else if(u.fam&&u.fam.mine)moving++;continue;}
@@ -2901,7 +2994,7 @@ const M_GIR=pkTexMat('gir',TX_GIRAFFE),M_ZEB=pkTexMat('zeb',TX_ZEBRA),M_ZEBH=pkT
  const ring=(r,n,off)=>{for(let k=0;k<n;k++){const a=k/n*Math.PI*2+off;const x=Math.cos(a)*r,z=Math.sin(a)*r;cyl(0.05,0.05,4.3,'#ffd23f',x,2.35,z,P,8);
    const H=new THREE.Group();H.position.set(x,0,z);H.rotation.y=-a;P.add(H);horse(H,HC[k%HC.length],k);C.horses.push({H,ph:k*1.3+r});C.seats.push(pkSeat(H,0,1.52,-0.05,0));}};
  ring(3.9,10,0);ring(2.45,6,Math.PI/6);
- C.anim=(C,dt,rt)=>{const run=C.run,tw=0.55*Math.min(1,rt/4)*Math.min(1,Math.max(0,(run-rt)/4));C.P.rotation.y+=tw*dt;
+ C.anim=(C,dt,rt)=>{const run=C.run,tw=0.55*Math.min(1,rt/4)*Math.min(1,Math.max(0,(run-rt)/4));C.P.rotation.y-=tw*dt;
    for(const h of C.horses)h.H.position.y=0.32*Math.sin(rt*2.2+h.ph)*Math.min(1,rt/2)*Math.min(1,Math.max(0,(run-rt)/2));};
  C.rest=(C,dt)=>{for(const h of C.horses)h.H.position.y*=Math.max(0,1-dt*4);};
  block(G.position.x-3.3,G.position.x+3.3,G.position.z-3.3,G.position.z+3.3,9);pkDef(C);pkDone(G);
@@ -2911,11 +3004,11 @@ const M_GIR=pkTexMat('gir',TX_GIRAFFE),M_ZEB=pkTexMat('zeb',TX_ZEBRA),M_ZEBH=pkT
 {const C={id:'pkDisco',name:'디스코팡팡',low:1,mode:'phase',minAge:3,board:9,run:30,happy:20,drainPS:0.2,tip:'등받이 손잡이 꽉!',
    kl:['팡팡팡~!','꺄아 튕겨!','엉덩이 아파 ㅋㅋ','DJ 아저씨 한 번 더!'],al:['허리야~ ㅋㅋ','이거 왜 이렇게 재밌어','손잡이 꽉 잡아!','팡팡 간다~']};
  const G=C.G=pkGroup(32.8,-27.0);C.entry=pkL(C,0,6.2);
- cyl(5.6,5.8,0.45,'#3b3f55',0,0.22,0,G,40);cyl(4.3,4.5,0.5,'#2b2a33',0,0.65,0,G,24);
+ cyl(5.6,5.8,0.3,'#3b3f55',0,0.15,0,G,40);cyl(0.7,0.9,0.4,'#dfe6ee',0,0.5,0,G,16);
  boxM(5.8,2.9,1.8,'#2b2a33',0,1.45,-6.1,G);boxM(6.0,0.3,2.0,'#ff5f8f',0,2.95,-6.1,G);boxM(3.4,0.9,0.5,'#3b3f55',0,1.3,-5.1,G);boxM(1.0,0.12,0.5,'#5ec4f0',-0.8,1.8,-5.05,G);boxM(1.0,0.12,0.5,'#ff8fb1',0.8,1.8,-5.05,G);
  for(const sx of [-2.3,2.3])for(const y of [0.7,1.9]){boxM(1.0,1.2,0.9,'#1f1f28',sx,y+0.3,-5.4,G);const c1=cyl(0.36,0.36,0.06,'#5ec4f0',sx,y+0.3,-4.93,G,14);c1.rotation.x=Math.PI/2;}
  const neon=[];for(const [r,c] of [[3.8,'#ff5f8f'],[3.3,'#5ec4f0'],[2.8,'#ffd23f']]){const t=new THREE.Mesh(new THREE.TorusGeometry(r,0.09,6,32,Math.PI),new THREE.MeshBasicMaterial({color:c}));t.position.set(0,3.1,-6.9);G.add(t);neon.push(t);}
- const D=pkMov(new THREE.Group());D.position.set(0,0.95,0);G.add(D);C.D=D;C.upd=[D];
+ const D=pkMov(new THREE.Group());D.position.set(0,1.1,0);G.add(D);C.D=D;C.upd=[D];
  cyl(5.1,4.6,0.45,'#ff5f8f',0,0,0,D,40);cyl(3.9,3.9,0.47,'#ffd23f',0,0.01,0,D,40);
  for(let k=0;k<10;k++){const s=boxM(3.8,0.48,0.32,k%2?'#ff5f8f':'#5ec4f0',0,0.02,0,D);s.rotation.y=k/10*Math.PI;}cyl(0.8,0.8,0.5,'#b9a3ff',0,0.03,0,D,20);
  const bulb=mat('#fff3b0',{emissive:'#fff3b0',emissiveIntensity:0.9});
@@ -2928,10 +3021,10 @@ const M_GIR=pkTexMat('gir',TX_GIRAFFE),M_ZEB=pkTexMat('zeb',TX_ZEBRA),M_ZEBH=pkT
  const rail=mesh(new THREE.TorusGeometry(4.95,0.06,6,64),'#dfe6ee',0,1.35,0,D);rail.rotation.x=Math.PI/2;
  for(let k=0;k<36;k++){const a=k/36*Math.PI*2;mesh(geo('pkbulb',()=>new THREE.SphereGeometry(0.13,8,6)),bulb,Math.cos(a)*5.12,0.05,Math.sin(a)*5.12,D);}
  C.anim=(C,dt,rt,t)=>{const run=C.run,e=Math.min(1,rt/3)*Math.min(1,Math.max(0,(run-rt)/3)),dir=rt<run/2?1:-1;C.D.rotation.y+=dir*1.4*e*dt;
-   const kick=Math.pow(Math.max(0,Math.sin(rt*3.3)),10)*0.5+Math.pow(Math.max(0,Math.sin(rt*1.7+1)),16)*0.3;C.D.position.y=0.95+kick*e;C.D.rotation.x=0.16*Math.sin(rt*1.3)*e;C.D.rotation.z=0.12*Math.sin(rt*1.9)*e;
+   const kick=Math.pow(Math.max(0,Math.sin(rt*3.3)),10)*0.5+Math.pow(Math.max(0,Math.sin(rt*1.7+1)),16)*0.3;C.D.position.y=1.1+kick*e;C.D.rotation.x=0.1*Math.sin(rt*1.3)*e;C.D.rotation.z=0.08*Math.sin(rt*1.9)*e;
    for(let k=0;k<neon.length;k++)neon[k].visible=Math.floor(t*4+k)%3!==0;
    if(e>0.5&&kick>0.42&&!C.kk){C.kk=1;for(const u of RIDES.pkDisco.users)if(u&&u.state==='ride'&&u.st.pk==='seat'&&Math.random()<0.25)say(u,pick(['팡!','으앗!','꺄아~']),0.9);}if(kick<0.2)C.kk=0;};
- C.rest=(C,dt)=>{C.D.position.y+=(0.95-C.D.position.y)*Math.min(1,dt*5);C.D.rotation.x*=Math.max(0,1-dt*4);C.D.rotation.z*=Math.max(0,1-dt*4);
+ C.rest=(C,dt)=>{C.D.position.y+=(1.1-C.D.position.y)*Math.min(1,dt*5);C.D.rotation.x*=Math.max(0,1-dt*4);C.D.rotation.z*=Math.max(0,1-dt*4);
    const r=C.D.rotation.y,tw=Math.round(r/(Math.PI*2))*Math.PI*2;C.D.rotation.y+=(tw-r)*Math.min(1,dt*1.5);for(const n of neon)n.visible=true;};   // 멈출 때 출입구가 다시 남쪽으로
  block(G.position.x-3.35,G.position.x+3.35,G.position.z-4.2,G.position.z+3.35,9);pkDef(C);pkDone(G);
  sign(['디스코팡팡','DJ와 함께 팡팡!'],G.position.x,5.0,G.position.z-4.1,0,2.6,{border:'#ff5f8f',size:70});
@@ -3248,7 +3341,7 @@ const M_GIR=pkTexMat('gir',TX_GIRAFFE),M_ZEB=pkTexMat('zeb',TX_ZEBRA),M_ZEBH=pkT
  {const lx=-8.3,lz=LZ-1.6;boxM(0.22,3.2,0.22,'#334155',lx,1.6,lz,G);boxM(0.5,1.5,0.4,'#111827',lx,3.0,lz,G);C.slights=['#ef4444','#f59e0b','#22c55e'].map((c,i)=>{const m=new THREE.MeshStandardMaterial({color:'#2b2f36',emissive:c,emissiveIntensity:0.08});const o=new THREE.Mesh(geo('pkslt',()=>new THREE.SphereGeometry(0.15,10,8)),m);o.position.set(lx+0.2,3.45-i*0.42,lz);G.add(o);return m;});
   const ck=cvTex(64,48,(g,w,h)=>{for(let i=0;i<4;i++)for(let j=0;j<3;j++){g.fillStyle=(i+j)%2?'#f8fafc':'#111827';g.fillRect(i*16,j*16,16,16);}});
   for(const [x,z] of [[-8.3,-6.6],[8.6,-6.6],[8.7,LZ+1.2]]){cyl(0.04,0.04,2.6,'#cbd5e1',x,1.3,z,G,6);const f=mesh(new THREE.PlaneGeometry(0.9,0.6),new THREE.MeshStandardMaterial({map:ck,side:THREE.DoubleSide}),x+0.45,2.3,z,G);f.castShadow=false;}
-  for(const [x,z] of [[-6.6,3.4],[-6.6,1.6],[-1.6,3.4],[-0.4,1.2],[7.6,3.8],[8.0,2.4],[2.0,-1.0],[4.2,-1.0]]){cyl(0.04,0.2,0.48,'#f97316',x,0.24,z,G,10);cyl(0.13,0.15,0.08,'#f8fafc',x,0.3,z,G,10);}
+  for(const [x,z] of [[-6.6,3.4],[-6.6,1.6],[-1.6,3.4],[-0.4,1.2],[8.6,4.3]]){cyl(0.04,0.2,0.48,'#f97316',x,0.24,z,G,10);cyl(0.13,0.15,0.08,'#f8fafc',x,0.3,z,G,10);}
   boxM(2.4,1.8,1.6,'#e2e8f0',6.2,0.9,-5.6,G);boxM(2.6,0.14,1.8,'#f59e0b',6.2,1.87,-5.6,G);boxM(1.6,1.1,0.06,'#1f2937',6.2,0.75,-4.79,G);for(let k=0;k<3;k++)mesh(geo('pktire',()=>new THREE.TorusGeometry(0.42,0.2,8,16)),'#1f2329',7.9,0.2+k*0.36,-5.6,G).rotation.x=Math.PI/2;
   for(const x of [-8.4,8.6]){boxM(0.5,0.7,0.45,'#111827',x,3.4,1.0,G);cyl(0.17,0.17,0.05,'#475569',x+(x<0?0.26:-0.26),3.45,1.0,G,12).rotation.z=Math.PI/2;cyl(0.05,0.05,3.1,'#334155',x,1.55,1.0,G,6);}}
  // ⑦-2 전광판(로켓 그림)·조명탑·세로 배너·입구 벨벳 줄
@@ -3324,6 +3417,70 @@ const M_GIR=pkTexMat('gir',TX_GIRAFFE),M_ZEB=pkTexMat('zeb',TX_ZEBRA),M_ZEBH=pkT
  show(0);
  block(G.position.x-5.3,G.position.x+5.4,G.position.z-4.5,G.position.z+4.75,9);pkDef(C);pkDone(G);
  postSign(['플라잉카 스턴트쇼','3세 이상 · 가족 4명 같이'],C.entry.x+1.3,C.entry.z+0.1,0,{border:'#f59e0b'});PKZ.push([G.position.x,G.position.z,5,4.5,'플라잉카 스턴트쇼']);}
+
+/* ---------- 7-2. 꼬마 운전면허장: 스턴트쇼 오른쪽 빈 마당 · 미니카 4대 · 신호등·횡단보도·주차칸 · 빨간불에 멈추고 초록불에 출발 ---------- */
+{const C={id:'pkDrive',name:'꼬마 운전면허장',mode:'phase',minAge:1,board:8,run:28,happy:18,drainPS:0.03,tip:'빨간불엔 멈춤, 초록불엔 출발!',pose:'sit',
+   kl:['부릉부릉~','내가 운전한다!','빨간불이야 멈춰!','초록불 출발!','빵빵~'],al:['우리 아기 운전 잘하네','안전벨트 했지?','천천히 가자~','면허 따자!']};
+ const G=C.G=pkGroup(17.0,-29.0);C.entry=pkL(C,4.6,11.7);
+ // 바닥 그림: 회색 보도 · 아스팔트 고리 도로(흰 테두리·노란 가운데 점선) · 잔디 안마당 · 주차칸 · 횡단보도 · 정지선
+ const X0=0.3,X1=8.6,Z0=-4.9,Z1=3.9,FW=X1-X0,FD=Z1-Z0,TW=1024,TH=Math.round(1024*FD/FW);
+ const cvs=document.createElement('canvas');cvs.width=TW;cvs.height=TH;const g=cvs.getContext('2d');const X=x=>(x-X0)/FW*TW,Z=z=>(z-Z0)/FD*TH,S=v=>v/FW*TW;
+ g.fillStyle='#d9dde3';g.fillRect(0,0,TW,TH);g.fillStyle='#c9ced6';for(let i=0;i<TW;i+=S(0.6))g.fillRect(i,0,2,TH);for(let j=0;j<TH;j+=S(0.6))g.fillRect(0,j,TW,2);
+ const rr=(x0,z0,x1,z1,r)=>{g.beginPath();g.roundRect(X(x0),Z(z0),X(x1)-X(x0),Z(z1)-Z(z0),S(r));};
+ const rw=0.78;g.fillStyle='#4b5160';rr(1.1-rw,-3.9-rw,7.9+rw,2.9+rw,1.4+rw);g.fill();
+ g.fillStyle='#8fd08a';rr(1.1+rw,-3.9+rw,7.9-rw,2.9-rw,Math.max(0.2,1.4-rw));g.fill();
+ g.strokeStyle='#f8fafc';g.lineWidth=S(0.07);rr(1.1-rw+0.08,-3.9-rw+0.08,7.9+rw-0.08,2.9+rw-0.08,1.4+rw-0.08);g.stroke();rr(1.1+rw-0.08,-3.9+rw-0.08,7.9-rw+0.08,2.9-rw+0.08,Math.max(0.2,1.4-rw+0.08));g.stroke();
+ g.strokeStyle='#facc15';g.lineWidth=S(0.06);g.setLineDash([S(0.4),S(0.3)]);rr(1.1,-3.9,7.9,2.9,1.4);g.stroke();g.setLineDash([]);
+ g.fillStyle='#4b5160';g.fillRect(X(4.75),Z(2.9-rw),S(0.95),S(rw*2));g.fillStyle='#f8fafc';for(let k=0;k<5;k++)g.fillRect(X(4.85),Z(2.9-rw+0.08)+k*S(0.3),S(0.75),S(0.16));
+ g.fillRect(X(4.62),Z(2.9-rw+0.05),S(0.1),S(rw*2-0.1));
+ // 안마당 주차칸 3개 + "P" + 화살표
+ g.strokeStyle='#ffffff';g.lineWidth=S(0.06);for(let k=0;k<4;k++){g.beginPath();g.moveTo(X(2.7+k*1.1),Z(-2.4));g.lineTo(X(2.7+k*1.1),Z(-1.0));g.stroke();}
+ g.beginPath();g.moveTo(X(2.7),Z(-2.4));g.lineTo(X(6.0),Z(-2.4));g.stroke();
+ g.fillStyle='#2f86e8';g.beginPath();g.roundRect(X(2.0),Z(-2.4),S(0.55),S(0.55),S(0.08));g.fill();g.fillStyle='#fff';g.font=`900 ${S(0.42)|0}px sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('P',X(2.275),Z(-2.12));
+ g.fillStyle='#ffffff';g.font=`900 ${S(0.42)|0}px sans-serif`;g.fillText('꼬마 운전면허장',X(4.3),Z(-0.35));
+ g.fillStyle='rgba(255,255,255,0.9)';const arrow=(x,z,a)=>{g.save();g.translate(X(x),Z(z));g.rotate(a);g.beginPath();g.moveTo(S(0.35),0);g.lineTo(-S(0.1),-S(0.22));g.lineTo(-S(0.1),S(0.22));g.fill();g.fillRect(-S(0.4),-S(0.07),S(0.32),S(0.14));g.restore();};
+ arrow(3.0,2.9,0);arrow(7.9,-1.2,-Math.PI/2);arrow(4.5,-3.9,Math.PI);arrow(1.1,-0.8,Math.PI/2);
+ const tex=new THREE.CanvasTexture(cvs);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
+ const fl=mesh(new THREE.PlaneGeometry(FW,FD),new THREE.MeshStandardMaterial({map:tex,roughness:0.9}),(X0+X1)/2,0.1,(Z0+Z1)/2,G);fl.rotation.x=-Math.PI/2;fl.castShadow=false;
+ // 길 가장자리 작은 연석 · 안마당 나무 · 미니 주유소 · 표지판
+ for(const [x,z] of [[2.1,1.4],[7.15,-1.5],[6.9,-3.2]]){cyl(0.06,0.08,0.5,'#8b5a3c',x,0.35,z,G,6);mesh(geo('pkdtree',()=>new THREE.SphereGeometry(0.42,10,8)),'#5fbf6a',x,0.85,z,G);}
+ {const gx=5.6,gz=1.25;boxM(1.2,0.08,0.9,'#e2e8f0',gx,0.14,gz,G);boxM(0.32,0.7,0.26,'#ef4444',gx-0.3,0.5,gz,G);boxM(0.22,0.18,0.03,'#bfe6ff',gx-0.3,0.68,gz+0.14,G);boxM(0.32,0.7,0.26,'#22c55e',gx+0.3,0.5,gz,G);boxM(0.22,0.18,0.03,'#bfe6ff',gx+0.3,0.68,gz+0.14,G);
+ for(const sx of [gx-0.45,gx+0.45])cyl(0.04,0.04,0.9,'#ffffff',sx,0.6,gz-0.35,G,6);boxM(1.3,0.08,0.75,'#ffd23f',gx,1.07,gz-0.05,G);}
+ const pole=(x,z,c,t)=>{cyl(0.035,0.035,1.1,'#94a3b8',x,0.6,z,G,6);const d=cyl(0.2,0.2,0.04,c,x,1.2,z,G,16);d.rotation.x=Math.PI/2;if(t)boxM(0.22,0.06,0.05,'#fff',x,1.2,z+0.03,G);};
+ pole(1.5,3.95,'#ef4444',1);pole(7.6,-4.6,'#2f86e8',0);
+ // 신호등(정지선 앞 · 차가 오는 쪽을 바라봄)
+ const LX=4.62,LZ=3.95;cyl(0.05,0.05,1.3,'#334155',LX,0.65,LZ,G,8);
+ boxM(0.24,0.82,0.26,'#1f2937',LX,1.6,LZ,G);
+ C.lights=['#ef4444','#facc15','#22c55e'].map((c,i)=>{const m=new THREE.MeshStandardMaterial({color:'#2b2f36',emissive:c,emissiveIntensity:0.08});const o=new THREE.Mesh(geo('pkdlt',()=>new THREE.SphereGeometry(0.11,10,8)),m);o.position.set(LX-0.13,1.86-i*0.26,LZ);G.add(o);return m;});
+ const setL=k=>C.lights.forEach((m,i)=>m.emissiveIntensity=i===k?2.4:0.08);
+ // 길: 둥근 네모 고리(시계 반대 방향 진행)
+ const P=pkPath([[2.5,0.1,2.9],[6.5,0.1,2.9],[7.6,0.1,2.5],[7.9,0.1,1.5],[7.9,0.1,-2.5],[7.6,0.1,-3.5],[6.5,0.1,-3.9],[2.5,0.1,-3.9],[1.4,0.1,-3.5],[1.1,0.1,-2.5],[1.1,0.1,1.5],[1.4,0.1,2.5]]);C.path=P;
+ const _a=new THREE.Vector3(),_t=new THREE.Vector3();let s0=0,bd=1e9;for(let i=0;i<600;i++){const ss=i/600*P.L;pkAt(P,ss,_a);const d=Math.hypot(_a.x-3.9,_a.z-2.9);if(d<bd){bd=d;s0=ss;}}
+ const GAP=1.85;
+ // 미니카 4대(뚜껑 없는 둥근 차 · 운전대 · 번호판)
+ const CCOL=['#ff5f6d','#5ec4f0','#ffd23f','#5fd38d'];C.cars=[];C.seats=[];
+ for(let k=0;k<4;k++){const cg=pkMov(new THREE.Group());G.add(cg);const c=CCOL[k];
+   pkEll(cg,0.5,0.24,0.8,c,0,0.36,0,14);boxM(0.86,0.2,1.3,c,0,0.3,0,cg);boxM(0.7,0.08,0.5,'#ffffff',0,0.5,-0.15,cg);
+   boxM(0.78,0.28,0.1,c,0,0.62,-0.62,cg);boxM(0.72,0.26,0.04,'#bfe6ff',0,0.66,0.42,cg);boxM(0.06,0.24,0.04,'#ffffff',-0.33,0.62,0.42,cg);boxM(0.06,0.24,0.04,'#ffffff',0.33,0.62,0.42,cg);
+   const sw=mesh(new THREE.TorusGeometry(0.15,0.035,6,14),'#2b2a33',0,0.62,0.25,cg);sw.rotation.x=-0.9;cyl(0.03,0.03,0.25,'#2b2a33',0,0.52,0.32,cg,6).rotation.x=-0.9;
+   for(const sx of [-0.42,0.42])for(const sz of [-0.42,0.45]){const w=cyl(0.18,0.18,0.14,'#1f2329',sx,0.18,sz,cg,12);w.rotation.z=Math.PI/2;const h=cyl(0.09,0.09,0.15,'#e2e8f0',sx,0.18,sz,cg,8);h.rotation.z=Math.PI/2;}
+   for(const sx of [-0.22,0.22])pkEll(cg,0.07,0.06,0.03,'#fff3b0',sx,0.38,0.73,8);boxM(0.34,0.12,0.02,'#ffffff',0,0.28,-0.7,cg);
+   C.cars.push({cg,off:-k*GAP});C.seats.push(pkSeat(cg,0,0.42,-0.12,0));}
+ // 진행표: 0~2.5 빨간불 대기 → 초록불 한 바퀴 → 정지선에서 빨간불 → 초록불 한 바퀴 → 도착
+ const T0=2.5,T1=12.6,T2=16.0,T3=26.1;
+ const trap=u=>{u=Math.max(0,Math.min(1,u));const f=0.18,vm=1/(1-f);return u<f?vm*u*u/(2*f):u>1-f?1-vm*(1-u)*(1-u)/(2*f):vm*(u-f/2);};
+ const dist=rt=>rt<T0?0:rt<T1?P.L*trap((rt-T0)/(T1-T0)):rt<T2?P.L:rt<T3?P.L*(1+trap((rt-T2)/(T3-T2))):2*P.L;
+ const place=d=>{for(const c of C.cars){pkAt(P,s0+c.off+d,_a,_t);c.cg.position.set(_a.x,0,_a.z);c.cg.rotation.y=Math.atan2(_t.x,_t.z);}};
+ let said=-1;const talk=(k,txt)=>{if(said===k)return;said=k;const us=RIDES.pkDrive.users.filter(u=>u&&u.state==='ride'&&u.st.pk==='seat');for(const u of us)if(Math.random()<0.6)say(u,pick(txt),1.4);};
+ C.anim=(C,dt,rt)=>{const d=dist(rt),dd=(dist(rt+0.05)-d)/0.05;place(d);C.vel=dd*1.6;
+   const L3=rt<T0-0.9?0:rt<T0?1:rt<T1-2.2?2:rt<T1-1.2?1:rt<T2-0.9?0:rt<T2?1:rt<T3-2.2?2:rt<T3-1.2?1:0;setL(L3===1?1:L3===2?2:0);
+   if(rt>T0&&rt<T0+1)talk(1,['초록불 출발!','부릉부릉~ 출발!']);if(rt>T1&&rt<T1+1)talk(2,['빨간불! 멈춰요~','횡단보도 앞에서 멈춤!']);if(rt>T2&&rt<T2+1)talk(3,['다시 초록불!','출발~!']);
+   if(rt>=C.run-0.05&&said!==9){said=9;const mine=RIDES.pkDrive.users.filter(u=>u&&u.state==='ride'&&u.fam&&u.fam.mine);if(mine.length){const ks=mine.filter(u=>u.kid).map(u=>u.name);toast(`🎉 꼬마 운전면허 합격! ${ks.length?ks.join('·')+' ':''}면허증 발급 완료`,true);}}
+   return rt>=C.run;};
+ C.rest=(C,dt)=>{place(0);setL(0);C.vel=0;said=-1;};
+ place(0);setL(0);C.upd=C.cars.map(c=>c.cg);
+ pkDef(C);pkDone(G);
+ postSign(['꼬마 운전면허장','아기부터 · 신호 지키며 운전해요'],C.entry.x+1.3,C.entry.z+0.1,0,{border:'#22c55e'});}
 
 /* ---------- 8. 후룸라이드: 나선 오르막(두 바퀴 반) → 24m 대폭포(최고 시속 80km) → 큰 물보라 → 바위 동굴 통과 ---------- */
 {const C={id:'pkFlume',name:'후룸라이드',mode:'carrier',minAge:2,board:6,happy:26,drainPS:0.08,emptyDwell:5,brake:6,brakeK:0.6,gapMin:9,tip:'꽉 잡아요! 물보라가 쳐요!',fpCenter:1,
@@ -3486,7 +3643,7 @@ const M_GIR=pkTexMat('gir',TX_GIRAFFE),M_ZEB=pkTexMat('zeb',TX_ZEBRA),M_ZEBH=pkT
 
 
 // 테마파크 놀이기구: 다른 가족 아이들이 고르는 비율
-const PK_RW=a=>({pkViking:a>=3?0.1:0,pkWheel:0.06,pkCarousel:a>=1?0.1:0,pkDisco:a>=3?0.08:0,pkCups:a>=2?0.08:0,pkBumper:a>=3?0.08:0,pkCoaster:a>=3?0.08:0,pkStunt:a>=3?0.08:0,pkFlume:a>=2?0.08:0,pkSafari:0.08,pkDrop:a>=3?0.07:0});
+const PK_RW=a=>({pkViking:a>=3?0.1:0,pkWheel:0.06,pkCarousel:a>=1?0.1:0,pkDisco:a>=3?0.08:0,pkCups:a>=2?0.08:0,pkBumper:a>=3?0.08:0,pkCoaster:a>=3?0.08:0,pkStunt:a>=3?0.08:0,pkDrive:a>=1?0.08:0,pkFlume:a>=2?0.08:0,pkSafari:0.08,pkDrop:a>=3?0.07:0});
 function pkZone(p){for(const [x,z,w,d,n] of PKZ)if(Math.abs(p.x-x)<w&&Math.abs(p.z-z)<d)return n;return '키즈카페인 랜드';}
 // 어른: '가족 다 같이 ○○ 타기' — 근처 가족(손잡은 아이·안은 아이 포함)을 한 번에 태움
 function parkActions(list,m){if(!game.started||m.pos.y>0.3)return;
@@ -3584,7 +3741,7 @@ function pkEscort(k,id){const r=RIDES[id];if(!r||!r.park||k.fam.mine||Math.rando
  // 고리 곤돌라: 12자리, 바깥을 보고 앉음(발이 대롱대롱)
  const Rg=pkMov(new THREE.Group());G.add(Rg);C.R=Rg;C.upd=[Rg];
  mesh(new THREE.TorusGeometry(RR,0.22,10,36),mat('#ff5f6d'),0,0.5,0,Rg).rotation.x=Math.PI/2;cyl(R0+0.25,R0+0.25,1.4,'#3b3f55',0,0.8,0,Rg,20);
- mesh(new THREE.TorusGeometry(RR+0.05,0.12,8,36),mat('#ffd23f'),0,2.0,0,Rg).rotation.x=Math.PI/2;
+ mesh(new THREE.TorusGeometry(RR-0.62,0.12,8,36),mat('#ffd23f'),0,1.9,0,Rg).rotation.x=Math.PI/2;
  C.seats=[];for(let k=0;k<12;k++){const a=k/12*Math.PI*2,x=Math.sin(a)*RR,z=Math.cos(a)*RR;
    const sb=boxM(0.62,0.14,0.62,'#2b6cb0',x,0.7,z,Rg);sb.rotation.y=a;const bk=boxM(0.62,1.05,0.12,'#2b6cb0',Math.sin(a)*(RR-0.32),1.2,Math.cos(a)*(RR-0.32),Rg);bk.rotation.y=a;
    const hb=new THREE.Mesh(new THREE.TorusGeometry(0.3,0.05,6,12,Math.PI),mat('#ffd23f'));hb.position.set(Math.sin(a)*(RR+0.12),1.25,Math.cos(a)*(RR+0.12));hb.rotation.y=a;Rg.add(hb);
@@ -3704,7 +3861,7 @@ function earn(m,why){me.coins++;game.stats.earned++;updateHUD();if(game.t-earnT>
 function freeSlot(r){return r.users.findIndex(u=>!u);}
 const ageOK=()=>true,ageFit=(r,a)=>a>=r.minAge&&a<=r.maxAge;
 function reserveRide(m,id){const r=RIDES[id];if(!r||!ageOK(r,m.age))return false;const i=r.helperSlot!=null&&m.kid?r.users.findIndex((u,j)=>!u&&j!==r.helperSlot):freeSlot(r);if(i<0)return false;r.users[i]=m;m.resRide={r,i};return true;}
-function releaseRide(m){m.rq=null;if(m.resRide){const {r,i}=m.resRide;if(r.users[i]===m)r.users[i]=null;if(r.end)r.end(m,i);m.resRide=null;}if(m.state==='ride'){m.state='free';m.pos.y=0;}}
+function releaseRide(m){if(m===game.ctrl)stampCancel();m.rq=null;if(m.resRide){const {r,i}=m.resRide;if(r.users[i]===m)r.users[i]=null;if(r.end)r.end(m,i);m.resRide=null;}if(m.state==='ride'){m.state='free';m.pos.y=0;}}
 function startRide(m){const {r,i}=m.resRide;m.state='ride';m.rideT=0;m.path=[];m.onArrive=null;m.watchMe=null;if(r.start)r.start(m,i);if(m.fam.mine)game.stats.rides++;}
 function rideStep(m,dt){const {r,i}=m.resRide;m.rideT+=dt;r.step(m,m.rideT,dt,i);m.stamina-=r.drainPS*drainMul(m.age)*dt;
   if(m.rideT>=(m.st.dur||r.dur)){r.users[i]=null;if(r.end)r.end(m,i);m.resRide=null;m.st.dur=0;m.state='free';const e=r.exit?r.exit(i):r.entry(i);m.pos.set(e.x,0,e.z);resolve(m.pos,rad(m));
