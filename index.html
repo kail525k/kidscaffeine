@@ -2686,7 +2686,7 @@ function pkTick(dt){if(!PKL.length)return;const t=game.t;
       C.resT[i]=0;const p=u.st.pk;if(p==='seat')seated++;else if(p==='walk')moving++;else if(p==='queue'&&C.mode!=='carrier')moving++;}
     if(C.mode==='carrier'){C.tick(C,dt,t);
       // 우리 가족이 줄 섰는데 빈 차가 멀리 돌고 있으면 바로 정거장 앞으로 불러옴(혼자 타도 오래 안 기다리게)
-      if(us.some(u=>u&&u.fam&&u.fam.mine&&u.state==='ride'&&u.st.pk==='queue'))for(const c of C.cars){if(c.at||!c.go||c.occ.some(Boolean))continue;const rem=c.s0+C.P.L*(c.lap+1)-c.s;if(rem>C.brake+8){c.s=c.s0+C.P.L*(c.lap+1)-(C.brake+8);c.v=Math.min(c.v,5);c.lch=true;c.lt=null;c.hung=true;c.htm=null;}}
+      if(C.P&&us.some(u=>u&&u.fam&&u.fam.mine&&u.state==='ride'&&u.st.pk==='queue'))for(const c of C.cars){if(c.s0==null)continue;if(c.at||!c.go||c.occ.some(Boolean))continue;const rem=c.s0+C.P.L*(c.lap+1)-c.s;if(rem>C.brake+8){c.s=c.s0+C.P.L*(c.lap+1)-(C.brake+8);c.v=Math.min(c.v,5);c.lch=true;c.lt=null;c.hung=true;c.htm=null;}}
       for(const c of C.cars){if(!c.at)continue;
         const walking=us.some(u=>u&&u.state==='ride'&&u.st.car===c&&u.st.pk==='walk'),unload=us.some(u=>u&&u.state==='ride'&&u.st.car===c&&u.st.pk==='off'),occ=c.occ.some(Boolean);
         const queued=us.some(u=>u&&u.state==='ride'&&u.st.pk==='queue');
