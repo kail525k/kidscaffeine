@@ -1895,6 +1895,83 @@ const DEFLOOK={dad:{hair:'short',hairC:'#4d362e',skin:'#fdd8bf',outfit:'tee',top
 /* 12월 시즌: 모든 사람의 기본 장식을 산타 모자로 (?xmas=0 이면 끔, ?xmas=1 이면 켬) */
 const XMAS=(()=>{const q=new URLSearchParams(location.search).get('xmas');return q==='1'||(q!=='0'&&new Date().getMonth()===11);})();
 if(XMAS)for(const k in DEFLOOK)if(!DEFLOOK[k].acc||DEFLOOK[k].acc==='none')DEFLOOK[k].acc='santa';
+/* ---------- 12월 크리스마스: 입구 앞 광장 큰 트리·선물·아기 루돌프(강아지만 한 크기) + 카페 작은 트리 (GPT 컨셉 그림 반영) ---------- */
+const XM={rud:null,t:0,lights:[]};
+function xmasTree(x,z,s){const g=new THREE.Group();g.position.set(x,0,z);g.userData.rigid=true;scene.add(g);
+  const gr=mat('#3c9c5c',{roughness:0.72}),gr2=mat('#4fb46c',{roughness:0.7}),gold=mat('#ffcf3a',{roughness:0.35,metalness:0.2,emissive:'#7a5200',emissiveIntensity:0.35});
+  cyl(0.5*s,0.4*s,0.42*s,'#d9484f',0,0.21*s,0,g,20);cyl(0.53*s,0.53*s,0.07*s,'#f4e6c8',0,0.4*s,0,g,20);   // 빨간 화분
+  cyl(0.13*s,0.16*s,0.4*s,'#8a5a3b',0,0.55*s,0,g,10);
+  const T=[[1.15,0.62,1.0],[0.95,1.12,0.9],[0.74,1.58,0.8],[0.52,2.0,0.7],[0.3,2.36,0.55]];   // 반지름·바닥 높이·키
+  T.forEach(([r,y,h],k)=>{const pr=[[0.001,0],[r*0.92,0],[r,0.05*h],[r*0.97,0.13*h],[r*0.62,0.45*h],[r*0.28,0.78*h],[0.001,h]].map(q=>new THREE.Vector2(q[0]*s,q[1]*s));
+    const m=part(geo('xtl'+k+'_'+s,()=>new THREE.LatheGeometry(pr,22)),k%2?gr2:gr,0,y*s,0,g,true);m.receiveShadow=true;
+    // 오너먼트 공(빨강·금·파랑)
+    const n=Math.round(r*7);for(let i=0;i<n;i++){const a=i/n*6.283+k*0.7,yy=0.1*h,rr=r*0.97;
+      part(geo('xob'+s,()=>new THREE.SphereGeometry(0.085*s,12,9)),mat(['#e23b3b','#ffcf3a','#3fa7ff','#e23b3b','#ff8fd0'][(i+k)%5],{roughness:0.25,metalness:0.15}),Math.cos(a)*rr*s,(y+yy)*s,Math.sin(a)*rr*s,g);}});
+  // 알록달록 전구: 트리를 감싸는 나선
+  const LC=['#ff5f6d','#ffd23f','#5fd38d','#3fa7ff','#ff8fd0'].map(c=>new THREE.MeshBasicMaterial({color:c}));
+  for(let i=0;i<46;i++){const u=i/46,y=0.75+u*1.9,r=1.12*(1-u*0.82)+0.02,a=u*6.283*3.4;
+    part(geo('xlt'+s,()=>new THREE.SphereGeometry(0.045*s,8,6)),LC[i%5],Math.cos(a)*r*s,y*s,Math.sin(a)*r*s,g);}
+  // 꼭대기 금별
+  const sh=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,rr=i%2?0.12:0.28;i?sh.lineTo(Math.cos(a)*rr*s,Math.sin(a)*rr*s):sh.moveTo(Math.cos(a)*rr*s,Math.sin(a)*rr*s);}
+  const st=part(new THREE.ExtrudeGeometry(sh,{depth:0.08*s,bevelEnabled:true,bevelThickness:0.035*s,bevelSize:0.03*s,bevelSegments:2}),gold,0,3.1*s,-0.04*s,g,true);
+  return g;}
+function xmasGift(x,z,w,h,d,c,rc,yaw){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=yaw;g.userData.rigid=true;scene.add(g);
+  const b=part(geo('xgb'+w+h+d,()=>new THREE.BoxGeometry(w,h,d)),c,0,h/2,0,g,true);b.receiveShadow=true;
+  part(geo('xgr1'+w+h+d,()=>new THREE.BoxGeometry(w+0.012,h+0.012,d*0.2)),rc,0,h/2,0,g);part(geo('xgr2'+w+h+d,()=>new THREE.BoxGeometry(w*0.2,h+0.012,d+0.012)),rc,0,h/2,0,g);
+  for(const sd of [-1,1]){const bw=part(geo('xgw'+w,()=>new THREE.TorusGeometry(w*0.13,w*0.045,8,14)),rc,sd*w*0.12,h+w*0.09,0,g);bw.rotation.set(0,Math.PI/2,sd*0.5);}
+  return g;}
+// 아기 루돌프: 강아지만 한 크기(어른 무릎~허벅지), 큰 머리·큰 눈·빨간 코·빨간 목도리와 금방울
+function makeRudolph(){const root=new THREE.Group();root.userData.rigid=true;scene.add(root);root.scale.setScalar(1.2);const b=new THREE.Group();root.add(b);
+  const fur=mat('#c0814f',{roughness:0.85}),cream=mat('#f6e3c6',{roughness:0.9}),dk=mat('#7a4a2c',{roughness:0.8}),hoof=mat('#4a3426'),eye=mat('#2a1f1f',{roughness:0.3}),
+    red=mat('#e23b3b',{roughness:0.6}),nose=new THREE.MeshStandardMaterial({color:'#ff2a2a',roughness:0.25,emissive:'#ff2020',emissiveIntensity:0.6}),gold=mat('#ffcf3a',{roughness:0.3,metalness:0.3});
+  const S=(r,w=14,h=10)=>geo('xrs'+r,()=>new THREE.SphereGeometry(r,w,h));
+  const body=part(S(0.2,18,12),fur,0,0.32,0,b,true);body.scale.set(0.95,0.85,1.25);
+  const belly=part(S(0.15),cream,0,0.27,0.07,b);belly.scale.set(0.8,0.75,1.1);
+  const legs=[];for(const [lx,lz] of [[-0.09,0.13],[0.09,0.13],[-0.09,-0.13],[0.09,-0.13]]){const L=new THREE.Group();L.position.set(lx,0.24,lz);b.add(L);
+    part(geo('xrl',()=>new THREE.CapsuleGeometry(0.045,0.12,4,10)),fur,0,-0.09,0,L,true);part(geo('xrh',()=>new THREE.CylinderGeometry(0.048,0.052,0.05,10)),hoof,0,-0.19,0,L);legs.push(L);}
+  const tail=part(S(0.055),cream,0,0.38,-0.25,b);
+  const head=new THREE.Group();head.position.set(0,0.56,0.17);b.add(head);
+  part(S(0.2,20,14),fur,0,0,0,head,true);
+  const mz=part(S(0.11),cream,0,-0.07,0.13,head);mz.scale.set(1.15,0.8,0.9);
+  const ns=part(S(0.06),nose,0,-0.03,0.235,head);
+  for(const sd of [-1,1]){const e=part(S(0.042),eye,sd*0.085,0.04,0.16,head);e.scale.set(0.9,1.15,0.6);
+    part(S(0.014,8,6),'#ffffff',sd*0.085+0.012,0.06,0.185,head);
+    const ck=part(S(0.03,8,6),'#ff9fb0',sd*0.13,-0.05,0.13,head);ck.scale.set(1,0.6,0.5);
+    const ear=new THREE.Group();ear.position.set(sd*0.18,0.07,-0.02);ear.rotation.set(0,0,sd*-1.05);head.add(ear);
+    const eo=part(S(0.07),fur,0,0.06,0,ear);eo.scale.set(0.55,1,0.3);const ei=part(S(0.05),cream,0,0.06,0.012,ear);ei.scale.set(0.45,0.85,0.25);
+    const an=new THREE.Group();an.position.set(sd*0.07,0.17,-0.04);an.rotation.z=sd*-0.35;head.add(an);
+    const C=(r,h)=>geo('xra'+h,()=>new THREE.CapsuleGeometry(r,h,4,8));
+    part(C(0.022,0.16),dk,0,0.09,0,an);
+    const b1=part(C(0.018,0.08),dk,sd*0.045,0.1,0,an);b1.rotation.z=sd*-0.9;
+    const b2=part(C(0.018,0.07),dk,sd*-0.035,0.16,0,an);b2.rotation.z=sd*0.8;}
+  const sc=part(geo('xrsc',()=>new THREE.TorusGeometry(0.13,0.045,10,20)),red,0,0.44,0.14,b);sc.rotation.x=Math.PI/2-0.35;
+  const tl=part(geo('xrst',()=>new THREE.BoxGeometry(0.07,0.13,0.03)),red,0.06,0.38,0.25,b);tl.rotation.z=0.25;
+  part(S(0.035,10,8),gold,-0.03,0.36,0.26,b);
+  return {root,b,legs,head,tail,nose,ear:null};}
+function xmasBuild(){if(!XMAS)return;
+  // 입구 앞 광장(문 오른쪽): 큰 트리 + 선물 + 루돌프
+  const TX=11.2,TZ=17.35;xmasTree(TX,TZ,1.25);block(TX-0.8,TX+0.8,TZ-0.8,TZ+0.8,3);
+  [[-0.95,0.55,0.34,0.3,0.34,'#ff8fd0','#ffffff',0.3],[0.85,0.6,0.42,0.34,0.36,'#3fa7ff','#ffd23f',-0.2],[0.25,0.95,0.3,0.24,0.3,'#5fd38d','#e23b3b',0.6],[-0.6,-0.75,0.38,0.28,0.32,'#ffd23f','#e23b3b',-0.5],[0.95,-0.45,0.28,0.36,0.28,'#e23b3b','#ffffff',0.15],[-1.05,-0.05,0.26,0.22,0.26,'#b38cff','#ffd23f',0.9]]
+    .forEach(q=>xmasGift(TX+q[0]*0.82,TZ+q[1]*0.82,q[2]*1.5,q[3]*1.5,q[4]*1.5,q[5],q[6],q[7]));
+  postSign(['메리 크리스마스!','아기 루돌프를 만나 보세요'],TX+1.55,TZ-0.9,0,{border:'#e23b3b'});
+  // 카페 창가 구석: 작은 트리
+  xmasTree(-20.85,-8.3,0.62);block(-21.2,-20.5,-8.65,-7.95,3);
+  const R=makeRudolph();XM.rud={...R,cx:TX,cz:TZ,rad:1.35,a:0.6,dir:1,mode:'walk',t:4,x:0,z:0,yaw:0,ph:0};R.root.position.set(TX+Math.cos(0.6)*1.35,0,TZ+Math.sin(0.6)*1.35);}
+function xmasTick(dt){const R=XM.rud;if(!R)return;XM.t+=dt;R.t-=dt;
+  if(R.t<=0){if(R.mode==='walk'){R.mode='rest';R.t=2.5+Math.random()*2.5;}else{R.mode='walk';R.t=4+Math.random()*4;if(Math.random()<0.3)R.dir*=-1;}}
+  const sp=R.mode==='walk'?0.32:0;R.a+=R.dir*sp*dt/R.rad;
+  const x=R.cx+Math.cos(R.a)*R.rad,z=R.cz+Math.sin(R.a)*R.rad;
+  let ty=R.mode==='walk'?Math.atan2(-Math.sin(R.a)*R.dir,Math.cos(R.a)*R.dir):Math.atan2(Math.cos(R.a),Math.sin(R.a));   // 걸을 땐 진행 방향, 쉴 땐 바깥(사람 쪽)
+  let d=ty-R.yaw;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;R.yaw+=d*Math.min(1,dt*5);
+  R.root.position.set(x,0,z);R.root.rotation.y=R.yaw;
+  const w=R.mode==='walk';R.ph+=dt*(w?11:0);const s=Math.sin(R.ph);
+  R.legs[0].rotation.x=R.legs[3].rotation.x=w?s*0.55:0;R.legs[1].rotation.x=R.legs[2].rotation.x=w?-s*0.55:0;
+  R.b.position.y=w?Math.abs(s)*0.025:Math.sin(XM.t*2)*0.006;
+  R.head.rotation.z=w?Math.sin(R.ph*0.5)*0.06:Math.sin(XM.t*1.6)*0.18;R.head.rotation.x=w?0:Math.sin(XM.t*0.9)*0.08-0.05;
+  R.tail.position.x=Math.sin(XM.t*(w?9:14))*0.035;
+  R.nose.emissiveIntensity=0.45+0.45*(0.5+0.5*Math.sin(XM.t*3.2));
+}
+xmasBuild();
 const lookOf=(role,custom)=>({...DEFLOOK[role],...(custom||{})});
 const fvFor=(role,L)=>fvOf(role)+(L&&L.eyes==='smile'?'S':'');
 const fvOf=role=>role==='son'?'kid':role==='daughter'?'kidF':role==='mom'?'woman':role==='grandma'?'elderF':role==='grandpa'?'elder':'man';
@@ -5220,7 +5297,7 @@ function step(dt){
   const p=game.ctrl;
   const inCare=m=>game.care&&(game.care.a===m||game.care.kids.includes(m));
   if(!game.ended&&p&&!(game.photo&&game.photo.who.includes(p))&&!inCare(p)&&!(game.claw&&game.claw.m===p)&&!(MOLE.on&&MOLE.who===p)&&!(game.hoop&&game.hoop.m===p)&&!(BR.on&&BR.who===p))updatePlayer(p,dt);
-  doorTick();photoTick(dt);bowlTick(dt);careTick(dt);clawTick(dt);hoopTick(dt);roadTick(dt);pcTick();washTick(dt);pagerTick(dt);tableFoodTick();trainTick(dt);if(game.checked&&!game.ended)showTick(dt);
+  doorTick();xmasTick(dt);photoTick(dt);bowlTick(dt);careTick(dt);clawTick(dt);hoopTick(dt);roadTick(dt);pcTick();washTick(dt);pagerTick(dt);tableFoodTick();trainTick(dt);if(game.checked&&!game.ended)showTick(dt);
   const lu=lineupOn();
   for(const m of [...all]){if((game.photo&&game.photo.who.includes(m))||inCare(m))continue;if(lu&&m.fam===me){lineupPose(m);continue;}if(m===p){if(!m.kid)adultRest(m,dt);continue;}
     if(m.kid)kidAI(m,dt);else{adultAI(m,dt);adultRest(m,dt);}
@@ -5574,7 +5651,7 @@ function netBoot(){NET.id=newId();crowdBuild();KTPL=RD.cars.map(c=>{const g=c.g.
   setTimeout(()=>{if(NET.mode==='sb'&&window.claude&&typeof window.claude.use==='function'){NET.mode='claude';NET.delay=600;}netConnect();},700);}
 
 parkCart();parkStroller();buildGrid();buildOthers();buildMyFamily(START);netBoot();
-if(location.hash.startsWith('#debug'))window.__kc={THREE,keys,cam,FPV,fpSet,camera,PKVIS,scPump,SCQ,SCG,say,sitAt,reserveRide,startRide,releaseRide,goTo,chooseAct,GB,gbFind,PW,KU:{on:true},kuTick,CB,cbScan,cbDrop,FP,PR,SB,sbBuild,sbLive,sbCheck,PACE,PKR,PKL,pkTick,parkActions,pkFamRide,pkZone,warpApply,warpUndoAll,NET,CROWD,crowdSync,lodTick,showFam,hideFam,onNetInfo,onNetFar,realFams,netTick,remoteSync,netConnect,netLeave,talkSay,openTalk,closeTalk,openNet,renderNet,npcBalance,fams,NPCDEFS,zoneOf,goToFam,encMine,myInfo,TRr:TR,THREE,scene,renderer,camera,obs,navGrid:()=>grid,cellOf,buildGrid,WARP,seats:typeof seats!=='undefined'?seats:null,game,all,me,staffs,release,shoesOff,openCheckin,quickCheckin,sanitizeAndGo,enterInside,goHome,step,seats,cam,RIDES,route,candidates:()=>candidates(game.ctrl),doAction,setControl,kidsOf,openFam,setTab,endGame,ck,renderCk,startChal,fireCannon,stackBlocks,blowBubbles,ACT,D1,D2,D3,TUBE_IN,GYM_START,CANNONS,bowl,familyPhoto,THROW,PHOTO,CLANES,BOUNCE,startCare,gatherKids,SHOP,TOY,DESKS,COOK_ST,SK,FIRE,giveBalloon,TR,SHOW,SHOWSEATS,TSTAIR,trainAt,MENU,placeOrder,renderMenu,openMenu,PICKUP,CLAWS,MOLEM,MOLE,startClaw,clawDrop,TABLES,HOOPSEAT:()=>HOOPSEAT,startHoop,hoopShoot,BR,startBrick,endBrick,brickTick,RD,roadAt,stopDrive,pcSeats,openPC,PCGAMES,WASH,WSLOT,washBurst,careActions,NURSE_IN,TOILET_IN,CH_IN,SH_IN,TOWEL,BOOTHS,startNeed,BB,SUPER,SPIR:()=>SPIR,giveCoffee,startPour,COFFEE_SPOT,route:route,burstBalls,splash,WPS,WPX,rivAt,TORN:()=>TORN,camBtn,NJ,roomOf,RAFTC:()=>RAFTC,inWP,inDeep,setSwim,playTogether,ROLEPLAY,pullFamilyIn,gearOn};
+if(location.hash.startsWith('#debug'))window.__kc={XM,THREE,keys,cam,FPV,fpSet,camera,PKVIS,scPump,SCQ,SCG,say,sitAt,reserveRide,startRide,releaseRide,goTo,chooseAct,GB,gbFind,PW,KU:{on:true},kuTick,CB,cbScan,cbDrop,FP,PR,SB,sbBuild,sbLive,sbCheck,PACE,PKR,PKL,pkTick,parkActions,pkFamRide,pkZone,warpApply,warpUndoAll,NET,CROWD,crowdSync,lodTick,showFam,hideFam,onNetInfo,onNetFar,realFams,netTick,remoteSync,netConnect,netLeave,talkSay,openTalk,closeTalk,openNet,renderNet,npcBalance,fams,NPCDEFS,zoneOf,goToFam,encMine,myInfo,TRr:TR,THREE,scene,renderer,camera,obs,navGrid:()=>grid,cellOf,buildGrid,WARP,seats:typeof seats!=='undefined'?seats:null,game,all,me,staffs,release,shoesOff,openCheckin,quickCheckin,sanitizeAndGo,enterInside,goHome,step,seats,cam,RIDES,route,candidates:()=>candidates(game.ctrl),doAction,setControl,kidsOf,openFam,setTab,endGame,ck,renderCk,startChal,fireCannon,stackBlocks,blowBubbles,ACT,D1,D2,D3,TUBE_IN,GYM_START,CANNONS,bowl,familyPhoto,THROW,PHOTO,CLANES,BOUNCE,startCare,gatherKids,SHOP,TOY,DESKS,COOK_ST,SK,FIRE,giveBalloon,TR,SHOW,SHOWSEATS,TSTAIR,trainAt,MENU,placeOrder,renderMenu,openMenu,PICKUP,CLAWS,MOLEM,MOLE,startClaw,clawDrop,TABLES,HOOPSEAT:()=>HOOPSEAT,startHoop,hoopShoot,BR,startBrick,endBrick,brickTick,RD,roadAt,stopDrive,pcSeats,openPC,PCGAMES,WASH,WSLOT,washBurst,careActions,NURSE_IN,TOILET_IN,CH_IN,SH_IN,TOWEL,BOOTHS,startNeed,BB,SUPER,SPIR:()=>SPIR,giveCoffee,startPour,COFFEE_SPOT,route:route,burstBalls,splash,WPS,WPX,rivAt,TORN:()=>TORN,camBtn,NJ,roomOf,RAFTC:()=>RAFTC,inWP,inDeep,setSwim,playTogether,ROLEPLAY,pullFamilyIn,gearOn};
 requestAnimationFrame(frame);
 }
 </script>
