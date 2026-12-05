@@ -2738,7 +2738,8 @@ async function stampFinish(id){if(!ST.cur||ST.cur.id!==id)return;ST.cur=null;if(
     if(first)stPop(id,ST.rides.size);if(r.code&&ST.rides.size>=ST.need&&first)setTimeout(()=>{toast('🎉 자유이용권 완성! 완성 카드를 만들어 응모해요',true);stOpen();},1800);}
   else{const why={too_fast:'탑승 시간이 확인되지 않았어요',no_ping:'타는 동안 연결이 끊겼어요',speed:'게임 시간이 이상해요',period:'이벤트 기간이 아니에요',noboard:'탑승 기록이 없어요'}[r.reason]||'확인이 안 됐어요';
     toast(`도장이 안 찍혔어요 · ${why} · 다시 타 주세요`,true);}}
-function stampTick(dt){if(!ST.cur||!ST.sid)return;ST.pingT+=dt;if(ST.pingT>=7){ST.pingT=0;stApi({a:'ping',sid:ST.sid,tok:ST.tok,ride:ST.cur.id,ct:game.t,vis:!document.hidden,inp:ST.inp});}}
+function stampTick(dt){}
+setInterval(()=>{if(!ST.cur||!ST.sid)return;stApi({a:'ping',sid:ST.sid,tok:ST.tok,ride:ST.cur.id,ct:game.t,vis:!document.hidden,inp:ST.inp});},7000);
 function stPop(id,n){const el=$('#stPop');el.innerHTML=`<b>${stName(id)}<br>도장 쾅!</b><span>${n} / ${ST.need}</span>`;el.classList.remove('hidden');void el.offsetWidth;
   try{const ac=new (window.AudioContext||window.webkitAudioContext)(),o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(220,ac.currentTime);o.frequency.exponentialRampToValueAtTime(70,ac.currentTime+0.18);g.gain.setValueAtTime(0.5,ac.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+0.25);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+0.26);setTimeout(()=>ac.close(),500);}catch(e){}
   clearTimeout(stPop.t);stPop.t=setTimeout(()=>el.classList.add('hidden'),1900);}

@@ -27,9 +27,9 @@ tr.c{cursor:pointer}tr.c:hover{background:#fff6fa}
  <div class="box help">
   <b>판정 기준</b><br>
   <span class="v 부정">부정</span> 게임 속도 조작(<code>speed</code>), 실제 탑승 시간보다 너무 빠른 도착(<code>too_fast</code>), 같은 기기로 두 번 이상 완주, 탑승 기록 없는 도착 3회 이상 → 탈락 권장<br>
-  <span class="v 의심">의심</span> 탑승 중 연결 끊김(<code>no_ping</code>), 다른 화면으로 나가 있음(<code>hidden</code>), 내리자마자 다음 기구 탑승(<code>gap</code>), 같은 인터넷(와이파이)에서 다른 가족도 완주, 자동 프로그램 브라우저, 터치·키 입력이 거의 없음 → 상세 기록을 보고 판단<br>
+  <span class="v 의심">의심</span> 탑승 중 연결 끊김 2회 이상(<code>no_ping</code>), 내리자마자 다음 기구 탑승(<code>gap</code>), 같은 인터넷(와이파이)에서 다른 가족도 완주, 자동 프로그램 브라우저, 터치·키 입력이 거의 없음 → 상세 기록을 보고 판단<br>
   <span class="v 정상">정상</span> 모든 도장이 서버 시간으로 확인되고 주의 신호 없음<br>
-  카드에 적힌 인증번호가 목록에 없으면 <b>가짜 카드</b>예요. 댓글 작성자 아이디와 카드의 인스타 아이디가 다르면 남의 카드를 퍼 온 것일 수 있어요.
+  <b>게임 느려짐</b>은 다른 창을 보거나 기기가 느려서 게임이 멈췄던 기록이라 부정이 아니에요(그 기구는 도장만 안 찍혀요).<br>카드에 적힌 인증번호가 목록에 없으면 <b>가짜 카드</b>예요. 댓글 작성자 아이디와 카드의 인스타 아이디가 다르면 남의 카드를 퍼 온 것일 수 있어요.
  </div>
 </div>
 </main>
@@ -37,13 +37,13 @@ tr.c{cursor:pointer}tr.c:hover{background:#fff6fa}
 const URL_='https://tozyoprymcvznkeqmrqp.supabase.co/rest/v1/rpc/kc_admin',KEY='sb_publishable_7FGPTjvPHWj-oF_EiiSjcg_MI63-mqE';
 const $=s=>document.querySelector(s);let K=sessionStorage.getItem('kcAdm')||'',LIST=[];
 const RN={pkDrop:'키즈카페인드롭',pkCoaster:'패밀리 코스터',pkFlume:'후룸라이드',pkViking:'바이킹',pkWheel:'대관람차',pkCarousel:'회전목마',pkDisco:'디스코팡팡',pkCups:'회전컵',pkBumper:'범퍼카',pkStunt:'스턴트쇼',pkDrive:'꼬마 운전면허장',pkSafari:'사파리'};
-const RS={speed:'게임 속도 조작',too_fast:'너무 빨리 도착',no_ping:'탑승 중 연결 끊김',noboard:'탑승 기록 없음',period:'이벤트 기간 밖',gap:'내리자마자 다음 탑승'};
+const RS={speed:'게임 속도 조작',too_fast:'너무 빨리 도착',no_ping:'탑승 중 연결 끊김',noboard:'탑승 기록 없음',period:'이벤트 기간 밖',gap:'내리자마자 다음 탑승',slow:'게임이 느려짐(다른 창·저사양, 부정 아님)'};
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const api=async b=>{const r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY},body:JSON.stringify({p:{...b,key:K}})});return r.json();};
 const t=s=>s?new Date(s).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'';
 const dur=(a,b)=>{if(!a||!b)return'';const m=Math.round((new Date(b)-new Date(a))/60000);return m+'분';};
 function flags(x){const f=[];if(x.speed)f.push(['bad','속도 조작 '+x.speed]);if(x.too_fast)f.push(['bad','너무 빠름 '+x.too_fast]);if(x.same_dev)f.push(['bad','같은 기기 완주 '+x.same_dev]);if(x.noboard)f.push([x.noboard>2?'bad':'warn','탑승기록 없음 '+x.noboard]);
- if(x.no_ping)f.push(['warn','연결 끊김 '+x.no_ping]);if(x.hidden)f.push(['warn','다른 화면 '+x.hidden]);if(x.gap)f.push(['warn','바로 탑승 '+x.gap]);if(x.same_ip)f.push(['warn','같은 와이파이 완주 '+x.same_ip]);if(x.webdriver)f.push(['warn','자동 프로그램']);if(x.inp<20)f.push(['warn','입력 적음 '+x.inp]);
+ if(x.no_ping)f.push([x.no_ping>1?'warn':'','연결 끊김 '+x.no_ping]);if(x.slow)f.push(['','게임 느려짐 '+x.slow]);if(x.hidden)f.push(['warn','다른 화면 '+x.hidden]);if(x.gap)f.push(['warn','바로 탑승 '+x.gap]);if(x.same_ip)f.push(['warn','같은 와이파이 완주 '+x.same_ip]);if(x.webdriver)f.push(['warn','자동 프로그램']);if(x.inp<20)f.push(['warn','입력 적음 '+x.inp]);
  return f.map(([c,s])=>`<span class="${c}">${esc(s)}</span>`).join('')||'<span>없음</span>';}
 async function load(){const r=await api({a:'list'});if(!r.ok){logout('비밀번호가 맞지 않아요');return;}LIST=r.list||[];const s=r.stats||{};
  const by=v=>LIST.filter(x=>x.verdict===v).length;
@@ -58,7 +58,7 @@ async function find(){const c=$('#q').value.trim();if(!c)return;const r=await ap
  <p class="help">시작 ${t(s.created_at)} · 완주 ${t(s.completed_at)} (${dur(s.created_at,s.completed_at)}) · 입력 ${s.inp}회 · 기기 ${esc(s.dev)} · 인터넷 ${esc(s.ip)}${(r.same_ip||[]).length?' · 같은 와이파이 완주: '+r.same_ip.map(esc).join(', '):''}<br>${esc(s.ua)}</p>
  <div class="flags">${flags(s)}</div>
  <div style="overflow:auto;margin-top:8px"><table><thead><tr><th>#</th><th>놀이기구</th><th>결과</th><th>탑승</th><th>도착</th><th>서버 기준 탑승 시간</th><th>게임 시간</th><th>연결 신호</th><th>사유</th></tr></thead><tbody>
- ${ev.map((e,i)=>`<tr><td>${i+1}</td><td>${esc(RN[e.ride]||e.ride)}</td><td>${e.kind==='stamp'?'✅ 도장':e.kind==='again'?'다시 탐':e.kind==='flag'?'⚠️ 표시':'❌ 거절'}</td><td>${t(e.board_at)}</td><td>${t(e.finish_at||e.at)}</td><td>${e.server_sec??''}${e.server_sec!=null?'초':''}</td><td>${e.client_sec??''}${e.client_sec!=null?'초':''}</td><td>${e.pings??''}${e.hidden?' (다른 화면 '+e.hidden+')':''}</td><td>${esc(RS[e.reason]||e.reason||'')}${e.gap!=null?' '+e.gap+'초':''}</td></tr>`).join('')}
+ ${ev.map((e,i)=>`<tr><td>${i+1}</td><td>${esc(RN[e.ride]||e.ride)}</td><td>${e.kind==='stamp'?'✅ 도장':e.kind==='again'?'다시 탐':e.kind==='flag'?'⚠️ 표시':e.kind==='note'?'ℹ️ 참고':e.reason==='slow'?'⏸ 미인정':'❌ 거절'}</td><td>${t(e.board_at)}</td><td>${t(e.finish_at||e.at)}</td><td>${e.server_sec??''}${e.server_sec!=null?'초':''}</td><td>${e.client_sec??''}${e.client_sec!=null?'초':''}</td><td>${e.pings??''}${e.hidden?' (다른 화면 '+e.hidden+')':''}</td><td>${esc(RS[e.reason]||e.reason||'')}${e.gap!=null?' '+e.gap+'초':''}</td></tr>`).join('')}
  </tbody></table></div>
  <div class="row" style="margin-top:10px"><select id="mk"><option value="">자동 판정 따르기</option><option ${s.status==='정상'?'selected':''}>정상</option><option ${s.status==='탈락'?'selected':''}>탈락</option></select><input id="note" placeholder="메모 (예: 1등 당첨, 연락 완료)" value="${esc(s.note||'')}" style="flex:1;min-width:200px"><button id="save">저장</button></div></div>`;
  $('#save').onclick=async()=>{await api({a:'mark',code:s.code,status:$('#mk').value,note:$('#note').value});await load();find();};}
