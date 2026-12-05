@@ -1798,7 +1798,7 @@ function faceSkin(v,e,skin){const key=v+'|'+e+'|'+skin;if(FACESK[key])return FAC
 function bow(c,s){const g=new THREE.Group();const m=mat(c,{roughness:0.5});const k=s.toFixed(3);
   for(const d of [-1,1]){const w=new THREE.Mesh(geo('bowc'+k,()=>new THREE.ConeGeometry(s*0.32,s*0.6,10)),m);w.rotation.z=d*Math.PI/2;w.position.x=d*s*0.28;g.add(w);}
   g.add(new THREE.Mesh(geo('bowk'+k,()=>new THREE.SphereGeometry(s*0.14,8,6)),m));return g;}
-function addHair(head,R,L){const st=L.hair,hm=mat(L.hairC,{roughness:0.6}),hat=L.acc==='cap'||L.acc==='beanie';
+function addHair(head,R,L){const st=L.hair,hm=mat(L.hairC,{roughness:0.6}),hat=L.acc==='cap'||L.acc==='beanie'||L.acc==='santa';
   const lump=(az,el,r,sx,sy,sz,rr2=R)=>{if(hat&&el>0.3)return null;const o=new THREE.Mesh(geo('lump'+r.toFixed(3),()=>new THREE.SphereGeometry(r,14,10)),hm);o.position.set(Math.sin(az)*Math.cos(el)*rr2,Math.sin(el)*rr2,Math.cos(az)*Math.cos(el)*rr2);o.rotation.order='YXZ';o.rotation.set(-el,az,0);o.scale.set(sx,sy,sz);head.add(o);return o;};
   const bangs=(n,el,r)=>{for(let i=0;i<n;i++){const az=(i-(n-1)/2)*(1.5/Math.max(1,n-1));lump(az,el,R*r,1.15,0.85,0.55,R*0.96);}};
   const back=(y=-0.15,z=-0.3,sy=0.98)=>{const b=part(geo('back'+R,()=>new THREE.SphereGeometry(R*1.02,20,14)),hm,0,R*y,R*z,head,true);b.scale.set(1.08,sy,0.85);};
@@ -1817,6 +1817,14 @@ function addHair(head,R,L){const st=L.hair,hm=mat(L.hairC,{roughness:0.6}),hat=L
     case 'curly':for(let i=0;i<14;i++)lump(i/14*Math.PI*2,0.45+(i%2)*0.25,R*0.33,1,1,1,R*1.0);for(let i=0;i<5;i++)lump(i/5*Math.PI*2,1.1,R*0.3,1,1,1,R*0.95);bangs(4,0.45,0.3);break;
     case 'bald':for(let i=0;i<10;i++)lump(Math.PI*0.42+i/9*Math.PI*1.16,0.15,R*0.3,0.7,1,0.9,R*0.97);lump(0,1.25,R*0.2,1.3,0.5,0.8,R*0.98);break;}}
 function addAcc(head,R,L){const a=L.acc,c=L.accC||'#ff5f8f';if(!a||a==='none')return;
+  if(a==='santa'){const red=mat('#e23b3b',{roughness:0.55}),fur=mat('#fffaf2',{roughness:0.95}),g=new THREE.Group();g.position.set(0,R*0.16,-R*0.04);g.rotation.x=-0.2;head.add(g);
+    const band=part(geo('stb'+R,()=>new THREE.TorusGeometry(R*1.0,R*0.21,10,30)),fur,0,R*0.2,0,g);band.rotation.x=Math.PI/2;
+    part(geo('stc1'+R,()=>new THREE.CylinderGeometry(R*0.64,R*1.0,R*0.7,22)),red,0,R*0.57,0,g,true);
+    const k1=new THREE.Group();k1.position.set(R*0.05,R*0.9,0);k1.rotation.z=-0.6;g.add(k1);
+    part(geo('stc2'+R,()=>new THREE.CylinderGeometry(R*0.4,R*0.66,R*0.5,18)),red,0,R*0.22,0,k1,true);
+    const k2=new THREE.Group();k2.position.set(0,R*0.45,0);k2.rotation.z=-0.95;k1.add(k2);
+    part(geo('stc3'+R,()=>new THREE.ConeGeometry(R*0.4,R*0.62,16)),red,0,R*0.28,0,k2,true);
+    part(geo('stp'+R,()=>new THREE.SphereGeometry(R*0.22,12,10)),fur,0,R*0.62,0,k2);return;}
   if(a==='cap'){const cm=mat(c,{roughness:0.6});const cr=part(geo('capc'+R,()=>new THREE.SphereGeometry(R*1.12,22,12,0,Math.PI*2,0,Math.PI*0.5)),cm,0,R*0.08,-R*0.02,head,true);cr.rotation.x=-0.18;
     const br=part(geo('capb'+R,()=>new THREE.CylinderGeometry(R*0.7,R*0.7,R*0.05,20,1,false,-Math.PI/2,Math.PI)),cm,0,R*0.42,R*0.55,head);br.rotation.x=0.12;
     part(geo('capt'+R,()=>new THREE.SphereGeometry(R*0.1,8,6)),cm,0,R*1.2,-R*0.1,head);}
@@ -1852,12 +1860,16 @@ function makeChar(o,parent=scene){
     if(dressy)P.extra.push(part(geo('askirt',()=>new THREE.CylinderGeometry(0.29,0.46,0.48,20)),L.outfit==='dress'?topM:botM,0,-0.08,0,body,true));
     else part(geo('awaist',()=>new THREE.CylinderGeometry(0.285,0.29,0.14,20)),botM,0,0.06,0,body);
     if(L.outfit==='overall'){part(geo('abib',()=>new THREE.BoxGeometry(0.3,0.26,0.06)),botM,0,0.24,0.27,body);for(const s of [-1,1]){const st=part(geo('astrap',()=>new THREE.BoxGeometry(0.05,0.42,0.04)),botM,s*0.12,0.5,0.22,body);st.rotation.x=-0.3;}}
-    if(o.apron)part(geo('apron',()=>new THREE.BoxGeometry(0.42,0.5,0.05)),mat(o.apron),0,0.2,0.28,body);}
+    if(L.santaSuit){const fur=mat('#fffaf2',{roughness:0.95});const hm=part(geo('sshem',()=>new THREE.TorusGeometry(0.29,0.05,8,24)),fur,0,0.12,0,body);hm.rotation.x=Math.PI/2;
+      part(geo('ssbelt',()=>new THREE.CylinderGeometry(0.297,0.297,0.08,22)),mat('#2b2a33'),0,0.27,0,body);part(geo('ssbk',()=>new THREE.BoxGeometry(0.12,0.1,0.03)),mat('#ffd23f',{metalness:0.3,roughness:0.4}),0,0.27,0.3,body);
+      part(geo('ssfr',()=>new THREE.BoxGeometry(0.09,0.34,0.03)),fur,0,0.52,0.272,body);}
+    else if(o.apron)part(geo('apron',()=>new THREE.BoxGeometry(0.42,0.5,0.05)),mat(o.apron),0,0.2,0.28,body);}
   for(const s of [-1,1]){const g=new THREE.Group();g.position.set(s*(kid?0.3:0.31),shY,0);body.add(g);
     part(geo('arm'+kid,()=>new THREE.CapsuleGeometry(kid?0.07:0.08,kid?0.1:0.24,4,8)),topM,0,kid?-0.1:-0.17,0,g,true);
     part(geo('hand'+kid,()=>new THREE.SphereGeometry(kid?0.075:0.085,10,8)),skinM,0,kid?-0.22:-0.36,0,g);P[s<0?'armL':'armR']=g;}
   P.bandM=new THREE.MeshStandardMaterial({color:o.bandC||'#ff5f8f',roughness:0.45});
   P.band=part(geo('band'+kid,()=>new THREE.TorusGeometry(kid?0.08:0.092,0.028,6,14)),P.bandM,0,kid?-0.16:-0.28,0,P.armL);P.band.rotation.x=Math.PI/2;P.band.visible=!!o.band;
+  if(L.santaSuit&&!kid)for(const A of [P.armL,P.armR]){const cf=part(geo('sscuff',()=>new THREE.TorusGeometry(0.085,0.04,8,16)),mat('#fffaf2',{roughness:0.95}),0,-0.24,0,A);cf.rotation.x=Math.PI/2;}
   const head=new THREE.Group();head.position.y=headY;body.add(head);P.head=head;
   const hs=new THREE.Group();hs.scale.set(1.06,0.96,1);head.add(hs);
   part(geo('headx'+R,()=>headRest(R)),skinM,0,0,0,hs,true);
@@ -1883,6 +1895,9 @@ const DEFLOOK={dad:{hair:'short',hairC:'#4d362e',skin:'#fdd8bf',outfit:'tee',top
   grandpa:{hair:'short',hairC:'#4a4440',skin:'#fdd8bf',outfit:'tee',top:'#7fd8c3',bottom:'#4b5470',shoe:'#ffffff',acc:'none',swim:'#3b6e5a'},
   son:{hair:'curl',hairC:'#5a3b2f',skin:'#fdd8bf',outfit:'overall',top:'#f6d77f',bottom:'#9db6db',shoe:'#f6dd84',acc:'none',swim:'#5ec4f0'},
   daughter:{hair:'pigtails',hairC:'#4f342b',skin:'#fdd8bf',outfit:'dress',top:'#f9bccb',bottom:'#f9bccb',shoe:'#f6a9bb',acc:'none',tie:'#f48aa8',swim:'#ff8fb1'}};
+/* 12월 시즌: 모든 사람의 기본 장식을 산타 모자로 (?xmas=0 이면 끔, ?xmas=1 이면 켬) */
+const XMAS=(()=>{const q=new URLSearchParams(location.search).get('xmas');return q==='1'||(q!=='0'&&new Date().getMonth()===11);})();
+if(XMAS)for(const k in DEFLOOK)if(!DEFLOOK[k].acc||DEFLOOK[k].acc==='none')DEFLOOK[k].acc='santa';
 const lookOf=(role,custom)=>({...DEFLOOK[role],...(custom||{})});
 const fvFor=(role,L)=>fvOf(role)+(L&&L.eyes==='smile'?'S':'');
 const fvOf=role=>role==='son'?'kid':role==='daughter'?'kidF':role==='mom'?'woman':role==='grandma'?'elderF':role==='grandpa'?'elder':'man';
@@ -1920,7 +1935,7 @@ function makeMember(fam,role,o={}){
   m.tag=document.createElement('div');m.tag.className='tag';m.tag.textContent=o.tag||'';m.tagOn=!!o.tag;labels.appendChild(m.tag);
   m.bubEl=document.createElement('div');m.bubEl.className='bub';labels.appendChild(m.bubEl);
   fam.members.push(m);all.push(m);c.root.position.copy(m.pos);return m;}
-function makeStaff(name,x,z,yaw,look,fv,o={}){const L={...DEFLOOK.dad,...look},c=makeChar({kid:false,scale:1,look:L,fv,apron:o.apron,whistle:o.whistle});
+function makeStaff(name,x,z,yaw,look,fv,o={}){const L={...DEFLOOK.dad,...look,...(XMAS?{top:'#e23b3b',bottom:'#c92f35',shoe:'#2b2a33',acc:'santa',santaSuit:1}:{})},c=makeChar({kid:false,scale:1,look:L,fv,apron:o.apron,whistle:o.whistle});
   const s={id:++uid,name,staff:true,look:L,c,pos:new THREE.Vector3(x,0,z),yaw,pose:'stand',moveSpeed:0,bub:'',bubT:0,kid:false,scale:1,height:c.top,blinkT:rnd(1,4),st:{},tagOn:true};
   s.tag=document.createElement('div');s.tag.className='tag staff';s.tag.textContent=name;labels.appendChild(s.tag);
   s.bubEl=document.createElement('div');s.bubEl.className='bub';labels.appendChild(s.bubEl);staffs.push(s);return s;}
@@ -2471,7 +2486,7 @@ function plushToy(kind,sc=1){const g=new THREE.Group();const col={bunny:'#ffd1e3
   g.scale.setScalar(sc);g.userData.kind=kind;return g;}
 function givePlush(k,kind){if(k.plush){k.c.root.remove(k.plush);}k.plushKind=kind;const g=plushToy(kind,1.25);g.position.set(-0.05,0.42,0.22);k.c.root.add(g);k.plush=g;k.happy=Math.min(100,k.happy+20);say(k,'인형이다!! 고마워~ 꼭 안고 다닐래',2.6);}
 // 모자(요리사·소방관) · 풍선
-function hat(m,kind){const P=m.c.P;P.hats=P.hats||{};for(const k in P.hats)P.hats[k].visible=false;if(!kind)return;let h=P.hats[kind];
+function hat(m,kind){const P=m.c.P;P.hats=P.hats||{};for(const k in P.hats)P.hats[k].visible=false;if(P.accParts&&m.look&&m.look.acc==='santa')for(const o of P.accParts)o.visible=!kind;if(!kind)return;let h=P.hats[kind];
   if(!h){const R=m.kid?0.5:0.44;h=new THREE.Group();
     if(kind==='chef'){const wm=mat('#ffffff');const b=new THREE.Mesh(geo('chefb'+R,()=>new THREE.CylinderGeometry(R*0.78,R*0.72,R*0.5,20)),wm);b.position.y=R*0.98;h.add(b);
       for(const [x,z] of [[0,0],[R*0.32,0],[-R*0.32,0],[0,R*0.3],[0,-R*0.3]]){const q=new THREE.Mesh(geo('chefp'+R,()=>new THREE.SphereGeometry(R*0.42,14,10)),wm);q.position.set(x,R*1.38,z);h.add(q);}}
@@ -4711,7 +4726,7 @@ const SKINS=['#ffe6d5','#fdd8bf','#f2c29e','#d9a17a'];
 const OUTFITS=[['tee','티셔츠'],['cardigan','가디건'],['overall','멜빵'],['dress','원피스'],['skirt','치마']];
 const CLOTH=['#a9bde3','#f7b2c0','#f6d77f','#a9cfa9','#c9b5e3','#ffffff','#ffb48a','#7fd8c3','#9db6db','#d8c3a2','#f4e6d4','#4b5470'];
 const SHOES=['#ffffff','#f7c3c8','#f6dd84','#9ad1ff','#7a5340','#3b3f55'];
-const ACCS=[['none','없음'],['cap','야구모자'],['beanie','비니'],['ribbon','리본'],['headband','머리띠'],['glasses','안경'],['flower','꽃핀']];
+const ACCS=[['santa','산타 모자'],['none','없음'],['cap','야구모자'],['beanie','비니'],['ribbon','리본'],['headband','머리띠'],['glasses','안경'],['flower','꽃핀']];
 const ACCC=['#ff5f8f','#3fa7ff','#ffd23f','#5fd38d','#c9b6ff','#ffffff'];
 const EYES=[['clear','또렷한 눈'],['smile','눈웃음']];const SWIMC=['#2f4b8a','#3fa7ff','#2a9d8f','#5fd38d','#ff7aa8','#ff8fb1','#7b5ea7','#ff9f43','#ffd23f','#3b3f55'];let swimPv=false;
 let draft=null,dressSel=null,famTab='comp',pv=null;
