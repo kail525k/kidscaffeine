@@ -1,0 +1,5 @@
+# 기기 안에서만 생기는 파일 — 저장소에 올리지 않는다
+# wrangler(wrangler dev / deploy)가 로컬에 만드는 시뮬레이터 상태·로그 캐시
+relay/.wrangler/
+node_modules/
+.DS_Store
