@@ -158,6 +158,22 @@ body:not(.touch) .fm-fold{display:block;justify-self:start;padding:6px 14px;bord
 #lead .seg{justify-content:center}
 #intro ol{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
 #intro ol li{font-family:var(--display);font-size:13px;background:#fff;border-radius:99px;padding:3px 9px}
+/* 수익화 슬롯: 입장 카운터 스폰서 안내판 + 부모 확인 게이트 */
+#sponsorBoard{background:#fff;border-radius:16px;padding:8px 10px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center;text-align:left;box-shadow:inset 0 0 0 2px rgba(43,42,51,.08)}
+#sponsorBoard .sbBadge{font-family:var(--display);font-size:11px;color:#8a6a3a;background:#fff3e0;border-radius:99px;padding:3px 8px;white-space:nowrap;align-self:start}
+#sponsorBoard .sbName{font-family:var(--display);font-size:14px;line-height:1.3}
+#sponsorBoard .sbDesc{font-size:11.5px;opacity:.75;line-height:1.4}
+#sponsorBoard button{grid-column:1/-1;border:0;border-radius:12px;background:var(--pink);color:#fff;font:800 13px var(--body);padding:7px 10px;cursor:pointer;box-shadow:0 2px 0 #c93d68}
+#sponsorBoard .sbTag{font-size:10px;opacity:.6;text-align:right}
+#pgate{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(43,42,51,.5);padding:16px}
+#pgate .box{width:min(340px,100%);background:var(--cream);border-radius:22px;padding:18px;display:grid;gap:10px;text-align:center;box-shadow:0 8px 0 rgba(43,42,51,.25)}
+#pgate h3{font-family:var(--display);font-weight:400;font-size:20px;margin:0}
+#pgate p{margin:0;font-size:13.5px;line-height:1.55;opacity:.85}
+#pgate .q{font-family:var(--display);font-size:24px}
+#pgate input{width:110px;margin:0 auto;padding:9px 10px;border-radius:12px;border:2px solid rgba(43,42,51,.18);font:800 18px var(--body);text-align:center;background:#fff}
+#pgate .row{display:flex;gap:8px;justify-content:center}
+#pgate .row button{min-height:42px}
+#pgate .bad{color:#c0392b;font-size:12.5px;min-height:1em;margin:0}
 .big{background:var(--pink);color:#fff;border-radius:16px;font-size:20px;padding:12px 18px;min-height:50px;box-shadow:0 4px 0 #c93d68}
 .ghost{background:rgba(43,42,51,.08);border-radius:14px;font-size:16px;padding:10px 16px;min-height:46px}
 .ghost.sm{font-size:14px;padding:8px 12px;min-height:40px}
@@ -415,6 +431,19 @@ body:not(.touch) .fm-fold{display:block;justify-self:start;padding:6px 14px;bord
   <div id="lead"><span>누구로 시작할까요?</span><div class="seg" id="leadSeg"></div></div>
   <button class="big" id="bEnter">입장하기</button>
   <button class="ghost sm" id="bDressIntro">먼저 캐릭터 꾸미기</button>
+  <div id="sponsorBoard" hidden></div>
+</div>
+
+<!-- 부모 확인 게이트: 아동용 앱에서 바깥 링크를 열 때 보호자가 직접 눌렀는지 가볍게 확인해요 -->
+<div id="pgate" class="hidden" role="dialog" aria-modal="true" aria-label="보호자 확인">
+  <div class="box">
+    <h3>보호자 확인이 필요해요</h3>
+    <p id="pgateDesc"></p>
+    <div class="q" id="pgateQ"></div>
+    <input id="pgateA" type="text" inputmode="numeric" autocomplete="off" aria-label="정답 입력">
+    <p class="bad" id="pgateMsg"></p>
+    <div class="row"><button type="button" class="ghost sm" id="pgateNo">그만두기</button><button type="button" class="big" id="pgateOk">열어 보기</button></div>
+  </div>
 </div>
 
 <div id="keys" class="hud"><b>WASD</b> 이동 · <b>Shift</b> 달리기 · <b>Space</b> 점프 · <b>E</b>/<b>Q</b> 행동 · <b>G</b> 아이들 손잡기 · <b>Tab</b> 가족 바꾸기 · <b>시점</b>: 마우스 끌기·휠 또는 [ ] - = 키 · 오른쪽 버튼</div>
@@ -536,6 +565,49 @@ const has=w=>{const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c<=11171&&c%2
 const J=(w,a,b)=>w+(has(w)?a:b);
 const RO=w=>{const c=w.charCodeAt(w.length-1)-0xAC00;return w+(has(w)&&c%28!==8?'으로':'로');};
 const won=n=>n.toLocaleString('ko-KR')+'원';
+
+/* ---------- 수익화 슬롯 ----------
+   입장 카운터 옆 스폰서 안내판 1개. 스폰서가 정해지면 아래 config에서
+   url을 토스 송금/카카오페이/신청 폼 링크 등으로 바꾸면 그 주소로 열어요.
+   url이 비어 있으면('') 안내판은 화면에 아예 안 나가요. */
+const MONETIZATION_CONFIG = {
+  sponsor: {
+    badge: '스폰서',
+    name: '키즈카페인 카운터 스폰서 자리',
+    desc: '입구 안내판에 함께할 스폰서를 모십니다. 유아용품·간식·가족 서비스 문의 환영',
+    cta: '스폰서 문의하기',
+    url: '' + `mailto:kail525k@gmail.com?subject=${encodeURIComponent('[키즈카페인] 스폰서 문의')}&body=${encodeURIComponent('스폰서 문의드립니다.\n· 서비스: kidscaffeine (키즈카페 3D 체험)\n· 회사/상품:\n· 연락처:')}` || '',
+    newTab: false,
+    gate: true, /* 아동용 앱이라 바깥 링크는 부모 확인 게이트를 지나요 */
+  },
+};
+/* 부모 게이트: 곱셈 한 문제로 보호자 확인. 맞으면 그 순간만 열어 줘요 */
+function parentGate(target, cb){
+  if (!target || !target.url){ if (cb) cb(false); return; }
+  const gate=$('#pgate'), a=$('#pgateA'), msg=$('#pgateMsg');
+  const A=2+Math.floor(Math.random()*8), B=2+Math.floor(Math.random()*8);
+  $('#pgateDesc').textContent=`아래 버튼을 누르면 바깥 사이트(${target.newTab?'새 창':'같은 창'})로 나가요. 아이 혼자 나가지 않게, 보호자께서 문제를 맞혀 주세요.`;
+  $('#pgateQ').textContent=`${A} × ${B} = ?`;
+  msg.textContent=''; a.value='';
+  const close=()=>{gate.classList.add('hidden');ok.onclick=no.onclick=a.onkeydown=null;};
+  const go=()=>{close();if(target.newTab)window.open(target.url,'_blank','noopener');else location.href=target.url;if(cb)cb(true);};
+  const ok=$('#pgateOk'),no=$('#pgateNo');
+  ok.onclick=()=>{if(parseInt(a.value,10)===A*B)go();else{msg.textContent='정답이 아니에요. 보호자분이 직접 맞혀 주세요';a.select();}};
+  no.onclick=()=>{close();if(cb)cb(false);};
+  a.onkeydown=e=>{if(e.key==='Enter')ok.onclick();};
+  gate.classList.remove('hidden');a.focus();
+}
+/* 입장 전(#intro) 카운터 스폰서 안내판 1개 */
+(function renderSponsorBoard(){
+  const board=$('#sponsorBoard'), c=MONETIZATION_CONFIG.sponsor;
+  if(!board||!c||!c.url){if(board)board.hidden=true;return;}
+  board.innerHTML=`<span class="sbBadge">${c.badge||'스폰서'}</span>`
+    +`<span><span class="sbName">${c.name}</span><br><span class="sbDesc">${c.desc||''}</span></span>`
+    +`<button type="button" id="sbGo">${c.cta||'문의하기'}</button>`
+    +`<span class="sbTag">바깥 링크는 보호자 확인 후 열어요</span>`;
+  board.hidden=false;
+  board.querySelector('#sbGo').onclick=()=>parentGate(c,ok=>{});
+})();
 function lerpAngle(a,b,t){let d=((b-a+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;return a+d*t;}
 function weighted(w){const s=w.reduce((a,b)=>a+b[1],0);if(s<=0)return null;let r=Math.random()*s;for(const [k,v] of w){if((r-=v)<=0)return k;}return w[0][0];}
 
