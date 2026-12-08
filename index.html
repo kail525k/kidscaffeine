@@ -5332,7 +5332,8 @@ function frame(now){if(paceSkip(now)){requestAnimationFrame(frame);return;}const
   requestAnimationFrame(frame);}
 
 /* ---------- 같이 놀기(실시간 멀티플레이) · 말풍선 채팅 ----------
-   공개 사이트에서는 우리 중계 서버(Cloudflare, 지점마다 최대 100가족)로 연결하고, 안 되면 Supabase Realtime으로 이어 가요. Claude 안에서는 Claude의 room.
+   공개 사이트에서는 우리 중계 서버(Cloudflare, 지점마다 최대 100가족)로 연결하고, 안 되면 같은 기기 안 방송(BroadcastChannel)으로 내려가요. Claude 안에서는 Claude의 room.
+   (예전에는 중계 서버가 안 되면 공용 Supabase Realtime으로 이어 갔지만, 그 프로젝트의 저장소 부담을 줄이려고 그 경로를 없앴어요. 다른 기기 가족과 만나려면 중계 서버가 살아 있어야 해요.)
    우리 가족 움직임은 우리 기기가 정해서 보내고, 다른 가족은 받은 대로 그려요(초당 2~3번 · 조금 늦게 부드럽게).
    100가족이 모여도 가까운 가족(휴대폰 8 · PC 14가족)만 캐릭터로 그리고, 먼 가족은 위치·목록만 알고 있어요.
    진짜 가족이 들어오면 그만큼 가상 가족이 집에 가요. 글은 40자까지, 욕·링크·전화번호는 막고, 다른 가족 말은 언제든 가릴 수 있어요. */
@@ -5344,13 +5345,13 @@ const chatBad=t=>{const f=(t||'').toLowerCase().replace(/[^가-힣ㄱ-ㅎㅏ-ㅣ
 const chatPriv=t=>/https?:|www\.|\.(com|net|kr|io|me|ly|gg)\b|open\.kakao|t\.me/i.test(t)||/\d[\d\s-]{8,}\d/.test(t);
 const cleanTxt=s=>typeof s==='string'?s.replace(/[\u0000-\u001f\u007f-\u009f­​-‏‪-‮⁠-⁤﻿]/g,'').replace(/\s+/g,' ').trim().slice(0,40):'';
 const nn=v=>typeof v==='number'&&isFinite(v)?v:0,rn2=v=>Math.round(v*100)/100;
-const SB_CFG={url:'https://tozyoprymcvznkeqmrqp.supabase.co',key:'sb_publishable_7FGPTjvPHWj-oF_EiiSjcg_MI63-mqE',lib:'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'};
+const SB_CFG={url:'https://tozyoprymcvznkeqmrqp.supabase.co',key:'sb_publishable_7FGPTjvPHWj-oF_EiiSjcg_MI63-mqE'};  // 실시간 연결은 이제 쓰지 않고, 체력 랭킹·도장 함수(kc_stamina_rank·kc_stamp) REST 호출에만 씀
 const SITE='https://kidscaffeine.vercel.app/';
-const RELAY_URL='wss://kidscaffeine-relay.kail525k.workers.dev';  // 배포한 중계 서버 주소(wss://…workers.dev). 비어 있으면 Supabase로만 연결
+const RELAY_URL='wss://kidscaffeine-relay.kail525k.workers.dev';  // 배포한 중계 서버 주소(wss://…workers.dev). 비어 있으면 같은 기기 안 방송으로만 연결
 let RELAY='';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const NET={mode:'',T:null,status:'off',gen:0,branch:1,want:1,priv:'',id:'',nameIdx:0,fams:new Map(),list:[],iv:0,infoJS:'',needInfo:true,lastInfo:0,lastSend:0,lastJS:'',joinedAt:0,greeted:false,
-  tick:0,npcWait:0,npcAdd:0,delay:450,chatSeq:0,chat:null,chatAt:0,lastSay:0,log:[],mute:new Set(),retryT:0,sb:null,sbTried:false,wsFail:0,shownN:0,lodT:0};
+  tick:0,npcWait:0,npcAdd:0,delay:450,chatSeq:0,chat:null,chatAt:0,lastSay:0,log:[],mute:new Set(),retryT:0,wsFail:0,shownN:0,lodT:0};
 const realFams=()=>{let n=0;for(const F of NET.fams.values())if(F.info)n++;return n;};
 let KTPL=[];
 function newId(){let h='';try{h=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');}catch(e){for(let i=0;i<32;i++)h+=Math.floor(Math.random()*16).toString(16);}
@@ -5371,8 +5372,8 @@ function encMine(){return me.members.map(m=>{const P=m.c.P,R=m.c.root.position;l
   const b=m.bubT>0&&m.bub?String(m.bub).slice(0,40):0;let kt=0;
   if(m.resRide&&m.resRide.r.id==='kart'){const c=RD.cars[m.resRide.i];if(c&&c.phase!=='park')kt=[c.i,rn2(c.g.position.x),rn2(c.g.position.y),rn2(c.g.position.z),rn2(c.g.rotation.y)];}
   return [rn2(R.x),rn2(R.y),rn2(R.z),rn2(m.yaw),m.pose,Math.round(m.moveSpeed*10)/10,f,m.seat?seats.indexOf(m.seat):-1,b,b?Math.ceil(m.bubT*2)/2:0,hk,m.plush?(m.plushKind||'bear'):0,kt,m.resRide&&m.resRide.r.id==='train'&&m.st.tr==='seat'?m.resRide.i:-1];});}
-function netSend(now){const T=NET.T;if(!T||NET.status!=='on'||game.ended)return;const N=realFams()+1,base=NET.mode==='claude'?500:NET.shownN<=3?330:500;
-  const gap=NET.mode==='sb'?Math.max(base,Math.min(15000,N*N*1000/60)):base;  // Supabase 무료 한도(초당 100건)를 넘지 않게 사람이 많으면 천천히
+function netSend(now){const T=NET.T;if(!T||NET.status!=='on'||game.ended)return;const base=NET.mode==='claude'?500:NET.shownN<=3?330:500;
+  const gap=base;  // 보내는 간격(밀리초). 예전에는 Supabase 무료 한도(초당 100건) 때문에 사람이 많으면 늦추었지만, 이제 그 경로가 없음
   if(now-NET.lastSend<gap)return;
   const core={v:1,iv:NET.iv,c:Math.max(0,me.members.indexOf(game.ctrl)),g:game.inside?1:0,m:encMine()};
   core.bn=Math.round(me.burn||0);
@@ -5457,23 +5458,7 @@ function remoteSync(dt,t){const now=performance.now();
     for(let q=0;q<B.length;q++){if(B[q].t<=rt)a=B[q];else{b=B[q];break;}}if(!b||a.t>rt)b=a;
     const k=b===a?1:clamp((rt-a.t)/(b.t-a.t),0,1),ia=B.indexOf(a);if(ia>1)B.splice(0,ia-1);
     F.members.forEach((m,j)=>applyRemote(m,a.m[j],b.m[j],k,dt,t));}}
-/* --- 연결: Supabase · Claude room · (시험용) BroadcastChannel --- */
-async function sbClient(){if(NET.sb||NET.sbTried)return NET.sb;NET.sbTried=true;
-  try{const m=await Promise.race([import(SB_CFG.lib),sleep(12000).then(()=>{throw new Error('timeout');})]);
-    NET.sb=m.createClient(SB_CFG.url,SB_CFG.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},realtime:{params:{eventsPerSecond:10}}});}catch(e){NET.sb=null;}return NET.sb;}
-async function sbJoin(topic,H){const sb=await sbClient();if(!sb)return null;const peers=new Set();let closed=false,synced=false;
-  const ch=sb.channel(topic,{config:{presence:{key:NET.id},broadcast:{self:false,ack:false}}});
-  ch.on('presence',{event:'sync'},()=>{let st={};try{st=ch.presenceState()||{};}catch(e){}const ks=new Set(Object.keys(st).filter(k=>k!==NET.id&&NID.test(k)));
-    for(const k of [...peers])if(!ks.has(k)){peers.delete(k);H.leave(k);}for(const k of ks)if(!peers.has(k)){peers.add(k);H.join(k);}synced=true;});
-  ch.on('broadcast',{event:'st'},msg=>{const pl=msg&&msg.payload;if(!pl||typeof pl.k!=='string'||pl.k===NET.id||!NID.test(pl.k)||!pl.p||typeof pl.p!=='object')return;
-    let n=0;try{n=JSON.stringify(pl.p).length;}catch(e){return;}if(n>9000)return;if(!peers.has(pl.k)){peers.add(pl.k);H.join(pl.k);}H.msg(pl.k,pl.p);});
-  const ok=await new Promise(res=>{let done=false;const fin=v=>{if(!done){done=true;clearTimeout(tm);res(v);}},tm=setTimeout(()=>fin(false),10000);
-    ch.subscribe(async s=>{if(s==='SUBSCRIBED'){try{await ch.track({j:Date.now()});}catch(e){}if(done)H.status('on');fin(true);}
-      else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED'){if(!done)fin(false);else if(!closed)H.status(s==='CLOSED'?'closed':'connecting');}});});
-  if(!ok){try{sb.removeChannel(ch);}catch(e){}return null;}
-  for(let i=0;i<20&&!synced;i++)await sleep(100);
-  return {others:()=>peers.size,infoMode:'periodic',send(p){if(closed||!peers.size)return;try{const r=ch.send({type:'broadcast',event:'st',payload:{k:NET.id,p}});if(r&&r.catch)r.catch(()=>{});}catch(e){}},
-    close(){closed=true;try{ch.untrack&&ch.untrack();}catch(e){}try{sb.removeChannel(ch);}catch(e){}}};}
+/* --- 연결: 중계 서버(Cloudflare) · Claude room · (같은 기기 안) BroadcastChannel --- */
 async function crJoin(name,H){const C=window.claude;if(!C||typeof C.use!=='function')return null;let lobby=null,r=null;try{lobby=await C.use('room');}catch(e){}if(!lobby)return null;
   try{r=await lobby.join(name);}catch(e){}if(!r)return null;const peers=new Set();let closed=false;
   try{r.onPeers(ch=>{if(closed)return;for(const p of ch.left||[]){if(peers.delete(p.peer))H.leave(p.peer);}
@@ -5506,15 +5491,16 @@ async function wsJoin(room,H){if(!RELAY)return null;let ws=null;try{ws=new WebSo
   if(!ok){closed=true;try{ws.close();}catch(e){}return null;}
   return {full,others:()=>Math.max(peers.size,n-1),infoMode:'change',send(p){if(!closed&&ws.readyState===1)try{ws.send(JSON.stringify({t:'s',p}));}catch(e){}},close(){closed=true;try{ws.close();}catch(e){}}};}
 async function netConnect(){const gen=++NET.gen;if(NET.T){NET.T.close();NET.T=null;}clearFams();NET.status='connecting';NET.greeted=false;netUI(true);
-  if(NET.mode!=='claude'&&NET.mode!=='bc')NET.mode=RELAY&&NET.wsFail<2?'ws':'sb';
-  const join=NET.mode==='claude'?crJoin:NET.mode==='bc'?bcJoin:NET.mode==='ws'?(r,H)=>wsJoin(r.replace('kidscaffeine-',''),H):sbJoin;let b=NET.want;
+  if(NET.mode!=='claude'&&NET.mode!=='bc')NET.mode=RELAY&&NET.wsFail<2?'ws':'bc';  // 중계 서버가 없거나 두 번 실패하면 같은 기기 안 방송(bc)으로 (공용 Supabase는 쓰지 않음)
+  NET.delay=NET.mode==='claude'?600:NET.mode==='bc'?300:450;
+  const join=NET.mode==='claude'?crJoin:NET.mode==='bc'?bcJoin:(r,H)=>wsJoin(r.replace('kidscaffeine-',''),H);let b=NET.want;
   for(let tries=0;tries<16;tries++){const topic=NET.priv?'kidscaffeine-r-'+NET.priv:'kidscaffeine-b'+b;
     const H={join:k=>{if(gen!==NET.gen)return;famFor(k);if(NET.mode!=='ws')NET.needInfo=true;NET.lastSend=0;},leave:k=>{if(gen===NET.gen)dropFam(k,true);},msg:(k,p)=>{if(gen===NET.gen)onNetMsg(k,p);},
       info:(k,i)=>{if(gen===NET.gen)onNetInfo(k,i);},far:(k,g,c,mem)=>{if(gen===NET.gen)onNetFar(k,g,c,mem);},chat:(k,ch)=>{if(gen===NET.gen)onNetChat(k,ch);},
       status:s=>{if(gen!==NET.gen)return;if(s==='closed'){NET.status='connecting';netUI(true);clearTimeout(NET.retryT);NET.retryT=setTimeout(()=>{if(gen===NET.gen)netConnect();},3000);}else{NET.status=s;netUI(true);}}};
     let T=null;try{T=await join(topic,H);}catch(e){T=null;}
     if(gen!==NET.gen){if(T)T.close();return;}
-    if(!T&&NET.mode==='ws'){NET.wsFail++;return netConnect();}  // 중계 서버가 안 되면 Supabase로
+    if(!T&&NET.mode==='ws'){NET.wsFail++;if(NET.wsFail>=2)toast('중계 서버에 잠시 연결하지 못했어요 · 이 기기 안에서만 같이 놀아요',true);return netConnect();}  // 중계 서버가 안 되면 같은 기기 안 방송(bc)으로: 공용 Supabase는 건드리지 않음
     if(!T){NET.status='solo';netUI(true);return;}
     if(NET.mode==='ws')NET.wsFail=0;
     if(T.full||T.others()>(NET.mode==='claude'?5:99)){T.close();clearFams();if(NET.priv){toast('그 방은 꽉 찼어요 · 공개 지점으로 갈게요',true);NET.priv='';setUrl();}else b++;continue;}
@@ -5645,10 +5631,10 @@ function netTick(dt){const now=performance.now();if(now-NET.lodT>=500){NET.lodT=
   netSend(now);}
 function netBoot(){NET.id=newId();crowdBuild();KTPL=RD.cars.map(c=>{const g=c.g.clone(true);g.position.set(0,0,0);g.rotation.set(0,0,0);return g;});
   let ni=store.get('kc_fname',null);if(!Number.isInteger(ni)||ni<0||ni>=FAMN.length){ni=Math.floor(Math.random()*FAMN.length);store.set('kc_fname',ni);}NET.nameIdx=ni;
-  NET.mode=location.hash.includes('netbc')?'bc':'sb';NET.delay=NET.mode==='bc'?300:450;RELAY=location.hash.includes('relaylocal')?'ws://127.0.0.1:8787':RELAY_URL;
+  NET.mode=location.hash.includes('netbc')?'bc':'';NET.delay=NET.mode==='bc'?300:450;RELAY=location.hash.includes('relaylocal')?'ws://127.0.0.1:8787':RELAY_URL;  // 빈 값 = 자동: 중계 서버 → 같은 기기 안 방송
   try{const q=new URLSearchParams(location.search),r=(q.get('r')||'').toLowerCase(),b=parseInt(q.get('b')||'',10);if(/^[a-z0-9]{4,8}$/.test(r))NET.priv=r;if(b>=1&&b<=99)NET.want=b;}catch(e){}
   NET.status='connecting';netInfoCheck();netUI(true);addEventListener('pagehide',()=>{if(NET.T){NET.T.close();NET.T=null;}});addEventListener('pageshow',e=>{if(e.persisted)netConnect();});
-  setTimeout(()=>{if(NET.mode==='sb'&&window.claude&&typeof window.claude.use==='function'){NET.mode='claude';NET.delay=600;}netConnect();},700);}
+  setTimeout(()=>{if(!NET.mode&&window.claude&&typeof window.claude.use==='function'){NET.mode='claude';NET.delay=600;}netConnect();},700);}
 
 parkCart();parkStroller();buildGrid();buildOthers();buildMyFamily(START);netBoot();
 if(location.hash.startsWith('#debug'))window.__kc={XM,THREE,keys,cam,FPV,fpSet,camera,PKVIS,scPump,SCQ,SCG,say,sitAt,reserveRide,startRide,releaseRide,goTo,chooseAct,GB,gbFind,PW,KU:{on:true},kuTick,CB,cbScan,cbDrop,FP,PR,SB,sbBuild,sbLive,sbCheck,PACE,PKR,PKL,pkTick,parkActions,pkFamRide,pkZone,warpApply,warpUndoAll,NET,CROWD,crowdSync,lodTick,showFam,hideFam,onNetInfo,onNetFar,realFams,netTick,remoteSync,netConnect,netLeave,talkSay,openTalk,closeTalk,openNet,renderNet,npcBalance,fams,NPCDEFS,zoneOf,goToFam,encMine,myInfo,TRr:TR,THREE,scene,renderer,camera,obs,navGrid:()=>grid,cellOf,buildGrid,WARP,seats:typeof seats!=='undefined'?seats:null,game,all,me,staffs,release,shoesOff,openCheckin,quickCheckin,sanitizeAndGo,enterInside,goHome,step,seats,cam,RIDES,route,candidates:()=>candidates(game.ctrl),doAction,setControl,kidsOf,openFam,setTab,endGame,ck,renderCk,startChal,fireCannon,stackBlocks,blowBubbles,ACT,D1,D2,D3,TUBE_IN,GYM_START,CANNONS,bowl,familyPhoto,THROW,PHOTO,CLANES,BOUNCE,startCare,gatherKids,SHOP,TOY,DESKS,COOK_ST,SK,FIRE,giveBalloon,TR,SHOW,SHOWSEATS,TSTAIR,trainAt,MENU,placeOrder,renderMenu,openMenu,PICKUP,CLAWS,MOLEM,MOLE,startClaw,clawDrop,TABLES,HOOPSEAT:()=>HOOPSEAT,startHoop,hoopShoot,BR,startBrick,endBrick,brickTick,RD,roadAt,stopDrive,pcSeats,openPC,PCGAMES,WASH,WSLOT,washBurst,careActions,NURSE_IN,TOILET_IN,CH_IN,SH_IN,TOWEL,BOOTHS,startNeed,BB,SUPER,SPIR:()=>SPIR,giveCoffee,startPour,COFFEE_SPOT,route:route,burstBalls,splash,WPS,WPX,rivAt,TORN:()=>TORN,camBtn,NJ,roomOf,RAFTC:()=>RAFTC,inWP,inDeep,setSwim,playTogether,ROLEPLAY,pullFamilyIn,gearOn};
