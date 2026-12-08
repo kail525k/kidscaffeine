@@ -374,6 +374,11 @@ body:not(.touch) .fm-fold{display:block;justify-self:start;padding:6px 14px;bord
 @keyframes stThump{0%{transform:scale(2.4) rotate(-30deg);opacity:0}100%{transform:scale(1) rotate(-12deg);opacity:1}}
 @media (max-width:640px){#topbar .chip.rank{padding-left:10px;padding-right:10px;position:fixed;left:10px;top:104px}#topbar .chip.rank .rkLong{display:none}}
 </style>
+<!-- 방문 통계: Vercel Web Analytics(쿠키 없음). Vercel 주소에서만 켜고, Claude 안이나 테스트(file·localhost)에서는 부르지 않는다 -->
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  if (/^https?:$/.test(location.protocol) && !/(^|\.)(claude\.ai|claudeusercontent\.com)$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)) { var vaS = document.createElement('script'); vaS.defer = true; vaS.src = '/_vercel/insights/script.js'; document.head.appendChild(vaS); }
+</script>
 </head>
 <body>
 <canvas id="c" tabindex="0" aria-label="키즈카페인 3D 화면"></canvas>
